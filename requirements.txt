@@ -1,0 +1,6 @@
+# Sonette_Multi 运行时依赖
+# HAL 是预编译 DLL, 不需要 Python 侧的 C++ 工具链。
+#
+# 默认配置用 JSON(标准库), 本文件可以为空。
+# 想用 YAML 配置(config.yaml)时再装:
+# pyyaml>=6.0

@@ -1,0 +1,75 @@
+# YOLO 类别名, 行序 = 模型输出的 cls_id
+#
+# 数据来源: Ref/Sonette/models/v1.pt 的 names(pickle 里 66 个名字)。
+# 但 models/best_int8.tflite 的输出是 [1, 72, 2100] -> 68 类, 比名字表多 2 个。
+# 实测: 标题页的 START 按钮被模型判为 cls=19; 若按 v1.pt 原序 19 是 reward_weekly(不合语义),
+#       前面补 2 个占位后 19 -> names[17] = System_btn_login, 与画面完全吻合。
+# 因此本表 = 2 个占位 + v1.pt 的 66 个名字。占位类名的真实含义未知。
+unknown_class_0
+unknown_class_1
+System_btn_back
+System_btn_cancel
+System_btn_confirm
+System_btn_enter_activity
+System_btn_enter_activity_page
+System_btn_enter_jukebox
+System_btn_enter_mail
+System_btn_enter_pagelist
+System_btn_enter_resource_list
+System_btn_enter_reward
+System_btn_enter_sleepwalk
+System_btn_enter_story_list
+System_btn_enter_wilderness
+System_btn_get
+System_btn_home
+System_btn_jukebox_mission
+System_btn_jukebox_reward
+System_btn_login
+System_btn_reward_daily
+System_btn_reward_weekly
+System_btn_shut
+System_btn_skip
+System_candy_eat_bear
+System_candy_eat_can
+System_candy_eat_confirm
+System_candy_eat_lollipop
+System_candy_eatbear_num
+System_card_chapter
+System_card_chapter_pneuma
+System_card_series
+System_combat_auto_off
+System_combat_auto_on
+System_combat_difficulty_hard
+System_combat_difficulty_story
+System_combat_reproduce_off
+System_combat_reproduce_on
+System_combat_start
+System_combat_times
+System_combat_times_1
+System_combat_times_2
+System_combat_times_3
+System_combat_times_4
+System_node_stage
+System_node_stage_selected
+System_popup_offline
+System_popup_reward
+System_popup_victory
+System_reddot
+Wilderness_bubble_bond
+Wilderness_factory_entrance
+Wilderness_factory_gather
+Wilderness_factory_locate
+Wilderness_factory_produce
+Wilderness_factory_product_select
+Wilderness_hall_entrance
+Wilderness_hall_gather
+Wilderness_hall_locate
+Wilderness_well_entrence
+Wilderness_well_gather
+Wilderness_well_locate
+Wilderness_well_produce
+Wilderness_well_remain
+Wilderness_well_time_1
+Wilderness_well_time_2
+Wilderness_well_time_3
+Wilderness_well_time_4

@@ -1,0 +1,33 @@
+{
+    "device": {
+        "serial": "",
+        "adb_path": "D:\\Program Files\\MuMu Player 12\\shell\\adb.exe",
+        "package": "com.shenlan.m.reverse1999"
+    },
+    "control": {
+        "humanize": true,
+        "jitter": 2,
+        "min_interval_ms": 0,
+        "swipe_min_distance": 10,
+        "swipe_duration_scale": 2.5
+    },
+    "reference": {
+        "width": 1920,
+        "height": 1080
+    },
+    "vision": {
+        "enabled": true,
+        "model": "models/best_int8.tflite",
+        "labels": "models/labels.txt",
+        "conf_threshold": 0.4,
+        "iou_threshold": 0.45
+    },
+    "app": {
+        "default_state": "login",
+        "login_timeout_s": 300
+    },
+    "lang": "cn",
+    "log": {
+        "level": "INFO"
+    }
+}

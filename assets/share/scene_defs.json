@@ -1,0 +1,34 @@
+{
+    "LOGIN_MENU": {
+        "required_all": ["System_btn_login"],
+        "required_any": [],
+        "forbidden": [],
+        "priority": 0
+    },
+    "MAIN_MENU": {
+        "required_all": ["System_btn_enter_wilderness"],
+        "required_any": [
+            [
+                "System_btn_enter_reward",
+                "System_btn_enter_mail",
+                "System_btn_enter_pagelist",
+                "System_btn_enter_story_list"
+            ]
+        ],
+        "forbidden": ["System_btn_login"],
+        "priority": 0
+    },
+    "POPUP_ANNOUNCEMENT": {
+        "required_all": ["System_btn_shut"],
+        "required_any": [],
+        "forbidden": [
+            "System_btn_enter_wilderness",
+            "System_btn_enter_reward",
+            "System_btn_enter_pagelist",
+            "System_btn_enter_mail"
+        ],
+        "priority": 10,
+        "action": "click_target",
+        "target": "System_btn_shut"
+    }
+}

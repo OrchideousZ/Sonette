@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# HAL 构建中间文件(编译产物 sonette_control.dll 需要入库, 见 docs/architecture.md §8)
+HAL/build/
+HAL/bin/*.dll.a
+HAL/bin/*.exp
+HAL/bin/*.lib
+HAL/bin/*.exe
+HAL/bin/*.log
+
+# 第三方参考源码(仅本地查阅, 不随仓库分发)
+Ref/
+
+# 运行产物
+logs/
+*.log
+tests/_tmp_assets/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+
+# 系统
+Thumbs.db
+Desktop.ini
