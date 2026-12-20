@@ -102,14 +102,11 @@ class LoginStateTest(unittest.TestCase):
         LoginState(engine).run()
         self.assertEqual(engine.clicks, [LOGIN_BUTTON])
 
-    def test_scan_conf_is_low_enough_for_popups(self) -> None:
-        """实测公告弹窗的关闭 X 只有 0.13, 扫描阈值必须低于它。"""
-        from app.state_login import SCAN_CONF
-
-        self.assertLess(SCAN_CONF, 0.14)
+    def test_login_preserves_model_threshold(self) -> None:
+        """公告改由模板和颜色识别，不降低全局 YOLO 置信度。"""
         engine = FakeEngine([([], scene("MAIN_MENU"))])
         LoginState(engine).run()
-        self.assertEqual(engine.scan_confs[0], SCAN_CONF)
+        self.assertEqual(engine.scan_confs, [None])
 
     def test_launch_when_not_foreground(self) -> None:
         engine = FakeEngine([([], scene("MAIN_MENU"))], foreground=False)

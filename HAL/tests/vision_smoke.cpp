@@ -125,6 +125,11 @@ int main(int argc, char** argv)
         "空图像指针返回参数错误");
 
     vHAL_Destroy_Vision(vision);
+    vision = gHAL_Create_Vision(argv[1], SINGLE_LABEL_FILE);
+    check(vision && u8gHAL_Vision_GetLastStatus(vision) != SONETTE_OK &&
+          std::string(strgHAL_Vision_GetLastError(vision)).find("类别数") != std::string::npos,
+          "加载时拒绝与模型不匹配的标签数量");
+    vHAL_Destroy_Vision(vision);
     std::printf("\n%s (%d failed)\n", g_failed == 0 ? "ALL PASS" : "FAILED", g_failed);
     return g_failed == 0 ? 0 : 1;
 }

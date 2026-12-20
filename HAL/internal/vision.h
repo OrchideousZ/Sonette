@@ -99,6 +99,9 @@ struct TfliteApi
     TfLiteTensor* (*InterpreterGetOutputTensor)(const TfLiteInterpreter* interpreter, int32_t index) =
         nullptr;
 
+    int32_t (*InterpreterGetInputTensorCount)(const TfLiteInterpreter*) = nullptr;
+    int32_t (*InterpreterGetOutputTensorCount)(const TfLiteInterpreter*) = nullptr;
+    size_t (*TensorByteSize)(const TfLiteTensor*) = nullptr;
     TfLiteType (*TensorType)(const TfLiteTensor* tensor) = nullptr;
     int32_t (*TensorNumDims)(const TfLiteTensor* tensor) = nullptr;
     int32_t (*TensorDim)(const TfLiteTensor* tensor, int32_t dim_index) = nullptr;
@@ -129,6 +132,9 @@ struct SonetteVision
     float input_scale = 1.0f / 255.0f;
     int32_t input_zero = -128;
 
+    int output_rank = 0;
+    int output_dims[3]{};
+    size_t output_bytes = 0;
     bool output_int8 = false;
     float output_scale = 1.0f;
     int32_t output_zero = 0;

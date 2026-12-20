@@ -1,6 +1,6 @@
 """场景判定 —— 从 Sonette 的 core/scene_matcher.py 迁入。
 
-判定逻辑原样保留: 用 YOLO 检出标签做集合运算, 一次匹配同时覆盖"我在哪个界面"和"有没有弹窗"。
+判定逻辑原样保留: 用混合识别结果做集合运算, 一次匹配同时覆盖"我在哪个界面"和"有没有弹窗"。
 
     required_all  必须全部出现
     required_any  每组至少命中一个(组内是或的关系)
@@ -11,7 +11,7 @@
     · 定义从 core/constants.py 的硬编码搬到 assets/ 下的 JSON(数据化, 每 42 天只改数据);
     · 多语言解析顺序 assets/<lang>/ → assets/share/ → assets/cn/;
     · 构造时把 list 预转成 frozenset, 匹配时不再重复转换;
-    · 新增 validate(), 把"场景里引用了但 YOLO 标签里没有"的名字报出来。
+    · 新增 validate(), 把"场景里引用了但 识别标签里没有"的名字报出来。
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from service.labels import canonical
 from typing import Any, Iterable
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -89,9 +90,9 @@ class SceneMatcher:
         for name, rule in definitions.items():
             normalized: dict[str, Any] = {
                 "name": name,
-                "required_all": frozenset(rule.get("required_all", ())),
-                "required_any": tuple(frozenset(group) for group in rule.get("required_any", ())),
-                "forbidden": frozenset(rule.get("forbidden", ())),
+                "required_all": frozenset(map(canonical, rule.get("required_all", ()))),
+                "required_any": tuple(frozenset(map(canonical, group)) for group in rule.get("required_any", ())),
+                "forbidden": frozenset(map(canonical, rule.get("forbidden", ()))),
                 "priority": int(rule.get("priority", 0)),
             }
             for key, value in rule.items():
@@ -113,7 +114,7 @@ class SceneMatcher:
         Returns:
             命中的场景 dict(含 name / priority / 以及定义里的 action 等字段); 无命中返回 None。
         """
-        labels = {item["label"] for item in detections}
+        labels = {canonical(item["label"]) for item in detections}
         if not labels:
             return None
 
@@ -151,12 +152,12 @@ class SceneMatcher:
         return labels
 
     def validate(self, available_labels: Iterable[str]) -> dict[str, list[str]]:
-        """检查定义引用的标签是否都在 YOLO 标签表里。
+        """检查定义引用的标签是否都在 识别标签表里。
 
         返回 {场景名: [缺失的标签]}；空字典表示全部一致。
         这类不一致不会让匹配立刻失败, 但会让对应场景永远匹配不上 —— 所以要显式报出来。
         """
-        available = set(available_labels)
+        available = set(map(canonical, available_labels))
         missing: dict[str, list[str]] = {}
         for name, rule in self._scenes:
             used = set(rule["required_all"]) | set(rule["forbidden"])

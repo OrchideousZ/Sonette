@@ -259,6 +259,19 @@ int main(int argc, char** argv)
         check(false, "关闭拟人化后的 tap 命令格式正确");
     }
 
+    for (const char* flag : {"FAKE_SHELL_ERROR", "FAKE_SHELL_DROP", "FAKE_SHELL_TIMEOUT"})
+    {
+        _putenv_s(flag, "1");
+        handle = gHAL_Create_Controller("FAKE123", argv[1]);
+        _putenv_s(flag, "");
+        const auto before = read_commands().size();
+        const int expected = std::string(flag) == "FAKE_SHELL_TIMEOUT" ? SONETTE_ERR_TIMEOUT : SONETTE_ERR_IO;
+        check(u8gHAL_Click_TapPoint(handle, 111, 222) == expected, flag);
+        check(read_commands().size() == before + 1, "回执失败不重复发送操作");
+        check(u8gHAL_Click_TapPoint(handle, 222, 333) == SONETTE_OK, "下一次操作自动重建 shell");
+        vHAL_Destroy_Controller(handle);
+    }
+
     std::printf("\n%s (%d failed)\n", g_failed == 0 ? "ALL PASS" : "FAILED", g_failed);
     return g_failed == 0 ? 0 : 1;
 }

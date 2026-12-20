@@ -195,7 +195,7 @@ namespace sonette::internal
     * comment:     解析 screencap 原始帧头并把像素转成 24bpp BGR
     * input:       data原始字节, size长度, width/height尺寸出参, bgr像素出参
     * output:      true 表示解析成功
-    * note:        头是 3 个 uint32: width, height, format(Android PixelFormat)
+    * note:        头为 width, height, format，部分设备附加一个色彩空间字段
     ***********************************************************/
     bool bsHAL_Image_DecodeRawScreencap(
         const unsigned char* data,
@@ -204,8 +204,8 @@ namespace sonette::internal
         int* height,
         std::vector<unsigned char>* bgr)
     {
-        constexpr size_t header_size = 12;
-        if (data == nullptr || size < header_size || width == nullptr || height == nullptr || bgr == nullptr)
+        constexpr size_t min_header_size = 12;
+        if (data == nullptr || size < min_header_size || width == nullptr || height == nullptr || bgr == nullptr)
         {
             return false;
         }
@@ -236,13 +236,14 @@ namespace sonette::internal
         }
 
         const size_t pixel_count = static_cast<size_t>(raw_width) * raw_height;
-        if (size < header_size + pixel_count * bytes_per_pixel)
+        const size_t payload = pixel_count * bytes_per_pixel;
+        if (size != payload + 12 && size != payload + 16)
         {
             return false;
         }
 
         bgr->resize(pixel_count * 3);
-        const unsigned char* src = data + header_size;
+        const unsigned char* src = data + (size - payload);
         unsigned char* dst = bgr->data();
 
         for (size_t i = 0; i < pixel_count; ++i)

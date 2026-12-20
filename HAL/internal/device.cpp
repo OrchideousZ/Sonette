@@ -25,6 +25,7 @@
 #include <windows.h>
 #include "device.h"
 #include "image.h"
+#include "nemu.h"
 
 
 /********************************************************************************/
@@ -142,7 +143,7 @@ namespace
     int u8sHAL_Device_RunCapture(
         const std::wstring& command_line,
         unsigned timeout_ms,
-        std::string* out, std::string* error)
+        std::string* out, std::string* error, bool binary = false)
     {
         SECURITY_ATTRIBUTES attr{};
         attr.nLength = sizeof(attr);
@@ -180,7 +181,8 @@ namespace
         startup.wShowWindow = SW_HIDE;
         startup.hStdInput = nul;
         startup.hStdOutput = write_pipe;
-        startup.hStdError = write_pipe;
+        // 文本查询保留 adb 诊断，二进制截图则只读取 stdout。
+        startup.hStdError = binary ? nul : write_pipe;
 
         PROCESS_INFORMATION proc{};
         std::wstring mutable_cmd = command_line; /* CreateProcessW 需要可写缓冲区 */
@@ -508,7 +510,7 @@ namespace
         std::string error;
         const int exit_code = u8sHAL_Device_RunCapture(
             strsHAL_Device_BuildAdbCommand(input->adb_exe, input->serial, L"exec-out screencap -p"),
-            const_ScreencapTimeoutMs, &png, &error);
+            const_ScreencapTimeoutMs, &png, &error, true);
 
         if (exit_code < 0)
         {
@@ -556,7 +558,7 @@ namespace
         std::string error;
         const int exit_code = u8sHAL_Device_RunCapture(
             strsHAL_Device_BuildAdbCommand(input->adb_exe, input->serial, L"exec-out screencap"),
-            const_ScreencapTimeoutMs, &raw, &error);
+            const_ScreencapTimeoutMs, &raw, &error, true);
 
         if (exit_code < 0)
         {
@@ -593,109 +595,6 @@ namespace
     }
 
     /***********************************************************
-    * Function:    bsHAL_Device_OpenNemu(SonetteInput* input)
-    * comment:     加载 MuMu IPC 库并连接(对应 MAA 的 MumuExtras 通道)
-    * input:       input对象
-    * output:      true 表示可用
-    * note:        DLL 不存在就静默返回 false, 由 benchmark 自动跳过
-    ***********************************************************/
-    bool bsHAL_Device_OpenNemu(SonetteInput* input)
-    {
-        if (input->nemu_connected)
-        {
-            return true;
-        }
-
-        const wchar_t* const candidates[] = {
-            L"nemu_ipc.dll",
-            L"C:\\Program Files\\Netease\\MuMuPlayer-12.0\\shell\\nemu_ipc.dll",
-            L"C:\\Program Files\\Netease\\MuMu Player 12\\shell\\nemu_ipc.dll",
-            L"C:\\Program Files\\Mumu\\emulator\\nemu_ipc.dll",
-            L"C:\\Program Files\\Nemu\\vms\\emulator\\nemu_ipc.dll",
-        };
-
-        HMODULE library = nullptr;
-        for (const wchar_t* candidate : candidates)
-        {
-            library = ::LoadLibraryW(candidate);
-            if (library != nullptr)
-            {
-                break;
-            }
-        }
-        if (library == nullptr)
-        {
-            return false;
-        }
-
-        using ConnectFn = int (*)(const char*);
-        using ScreencapFn = int (*)(unsigned char*, int*, int*);
-        using DisconnectFn = int (*)();
-
-        ConnectFn connect_fn = nullptr;
-        ScreencapFn screencap_fn = nullptr;
-        DisconnectFn disconnect_fn = nullptr;
-        const FARPROC connect_entry = ::GetProcAddress(library, "nemu_connect");
-        const FARPROC screencap_entry = ::GetProcAddress(library, "nemu_screencap");
-        const FARPROC disconnect_entry = ::GetProcAddress(library, "nemu_disconnect");
-        if (connect_entry == nullptr || screencap_entry == nullptr || disconnect_entry == nullptr)
-        {
-            ::FreeLibrary(library);
-            return false;
-        }
-        std::memcpy(&connect_fn, &connect_entry, sizeof(connect_fn));
-        std::memcpy(&screencap_fn, &screencap_entry, sizeof(screencap_fn));
-        std::memcpy(&disconnect_fn, &disconnect_entry, sizeof(disconnect_fn));
-
-        const std::string serial = input->serial.empty() ? std::string("127.0.0.1:7555") : input->serial;
-        if (connect_fn(serial.c_str()) != 0)
-        {
-            ::FreeLibrary(library);
-            return false;
-        }
-
-        input->nemu_library = library;
-        input->nemu_connected = true;
-        return true;
-    }
-
-    /***********************************************************
-    * Function:    u8sHAL_Device_CaptureNemu(SonetteInput* input)
-    * comment:     MuMu IPC 直读显存(MAA 的 MumuExtras 通道), 延迟通常在 10ms 以内
-    * input:       input对象
-    * output:      SONETTE_OK 或错误码
-    ***********************************************************/
-    int u8sHAL_Device_CaptureNemu(SonetteInput* input)
-    {
-        if (!bsHAL_Device_OpenNemu(input))
-        {
-            return u8sHAL_Internal_Fail(input, SONETTE_ERR_IO, "MuMu IPC 不可用");
-        }
-
-        using ScreencapFn = int (*)(unsigned char*, int*, int*);
-        const FARPROC entry = ::GetProcAddress(static_cast<HMODULE>(input->nemu_library), "nemu_screencap");
-        if (entry == nullptr)
-        {
-            return u8sHAL_Internal_Fail(input, SONETTE_ERR_IO, "nemu_screencap 符号缺失");
-        }
-        ScreencapFn screencap_fn = nullptr;
-        std::memcpy(&screencap_fn, &entry, sizeof(screencap_fn));
-
-        input->frame_buffer.resize(
-            static_cast<size_t>(input->device_width) * input->device_height * 3);
-        int width = input->device_width;
-        int height = input->device_height;
-        if (screencap_fn(input->frame_buffer.data(), &width, &height) != 0 || width <= 0 || height <= 0)
-        {
-            return u8sHAL_Internal_Fail(input, SONETTE_ERR_IO, "nemu_screencap 调用失败");
-        }
-
-        input->frame_width = width;
-        input->frame_height = height;
-        return SONETTE_OK;
-    }
-
-    /***********************************************************
     * Function:    u8sHAL_Device_CaptureOnce(SonetteInput* input, int method, int* cost_ms)
     * comment:     按指定通道截一帧, 返回耗时(供 auto 选路)
     * input:       input对象, method通道号, cost_ms耗时出参
@@ -714,7 +613,7 @@ namespace
             code = u8sHAL_Device_CaptureRaw(input);
             break;
         case 3: /* Nemu */
-            code = u8sHAL_Device_CaptureNemu(input);
+            code = sonette::internal::CaptureNemu(input);
             break;
         default:
             return SONETTE_ERR_INVALID_ARG;
@@ -956,6 +855,8 @@ namespace
 struct SonetteInput::Shell
 {
     HANDLE process = nullptr;    /* adb.exe 进程 */
+    HANDLE stdout_pipe = nullptr;
+    uint64_t sequence = 0;
     HANDLE stdin_pipe = nullptr; /* 写入 adb 的 stdin */
 
     ~Shell() { vsHAL_Shell_Stop(); }
@@ -989,19 +890,15 @@ struct SonetteInput::Shell
         }
         ::SetHandleInformation(write_pipe, HANDLE_FLAG_INHERIT, 0);
 
-        /* stdout/stderr 直接指向 NUL: shell 的 PTY 回显不会填满管道把 adb 阻塞,
-         * 也就不需要额外的读取线程 */
-        HANDLE nul = ::CreateFileW(
-            L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &attr, OPEN_EXISTING,
-            0, nullptr);
-        if (nul == INVALID_HANDLE_VALUE)
+        HANDLE reader = nullptr, writer = nullptr;
+        if (!::CreatePipe(&reader, &writer, &attr, 0) ||
+            !::SetHandleInformation(reader, HANDLE_FLAG_INHERIT, 0))
         {
+            if (reader) ::CloseHandle(reader);
+            if (writer) ::CloseHandle(writer);
             ::CloseHandle(read_pipe);
             ::CloseHandle(write_pipe);
-            if (error)
-            {
-                *error = "打开 NUL 设备失败";
-            }
+            if (error) *error = "创建 shell 回执管道失败";
             return false;
         }
 
@@ -1010,8 +907,8 @@ struct SonetteInput::Shell
         startup.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW;
         startup.wShowWindow = SW_HIDE;
         startup.hStdInput = read_pipe;
-        startup.hStdOutput = nul;
-        startup.hStdError = nul;
+        startup.hStdOutput = writer;
+        startup.hStdError = writer;
 
         std::wstring command_line = strsHAL_Device_QuoteArg(adb_exe);
         if (!serial.empty())
@@ -1019,7 +916,7 @@ struct SonetteInput::Shell
             command_line += L" -s ";
             command_line += strsHAL_Device_QuoteArg(strsHAL_Device_Utf8ToWide(serial));
         }
-        command_line += L" shell";
+        command_line += L" shell -T";
 
         PROCESS_INFORMATION proc{};
         const BOOL created = ::CreateProcessW(
@@ -1027,10 +924,11 @@ struct SonetteInput::Shell
             &startup, &proc);
 
         ::CloseHandle(read_pipe);
-        ::CloseHandle(nul);
+        ::CloseHandle(writer);
 
         if (!created)
         {
+            ::CloseHandle(reader);
             ::CloseHandle(write_pipe);
             if (error)
             {
@@ -1042,6 +940,7 @@ struct SonetteInput::Shell
         process = proc.hProcess;
         ::CloseHandle(proc.hThread);
         stdin_pipe = write_pipe;
+        stdout_pipe = reader;
 
         /* shell 起来就退, 通常意味着序列号不对 / 设备掉线 */
         if (::WaitForSingleObject(process, 150) == WAIT_OBJECT_0)
@@ -1059,7 +958,7 @@ struct SonetteInput::Shell
     /***********************************************************
     * Function:    bsHAL_Shell_WriteLine(const std::string& line)
     * comment:     写入一行命令(自动补 \n); 返回 false 表示连接已坏, 需要重连
-    * input:       命令文本(不含换行)
+    * input:       命令文本(不含换行), 操作预计时长
     * output:      true 写入成功
     ***********************************************************/
     bool bsHAL_Shell_WriteLine(const std::string& line)
@@ -1083,6 +982,56 @@ struct SonetteInput::Shell
             offset += written;
         }
         return true;
+    }
+
+    // 单句柄串行执行。即使设备没有换行输出，也让回执独占一行。
+    int Execute(const std::string& command, int duration_ms, std::string& reason)
+    {
+        const auto marker = "SONETTE_" + std::to_string(++sequence) + ":";
+        const auto deadline = ::GetTickCount64() + const_QueryTimeoutMs + duration_ms;
+        if (!bsHAL_Shell_WriteLine(command + "; printf '\\n" + marker + "%d\\n' \"$?\""))
+        {
+            reason = "adb shell 写入失败";
+            return SONETTE_ERR_IO;
+        }
+        std::string pending;
+        while (::GetTickCount64() < deadline)
+        {
+            DWORD available = 0;
+            if (!::PeekNamedPipe(stdout_pipe, nullptr, 0, nullptr, &available, nullptr))
+                break;
+            if (!available)
+            {
+                if (!bsHAL_Shell_IsAlive()) break;
+                ::Sleep(1);
+                continue;
+            }
+            char data[1024];
+            DWORD got = 0;
+            if (!::ReadFile(stdout_pipe, data, (std::min)(available, DWORD(sizeof(data))), &got, nullptr) || !got)
+                break;
+            pending.append(data, got);
+            size_t end;
+            while ((end = pending.find('\n')) != std::string::npos)
+            {
+                const auto line = strsHAL_Device_StripCr(pending.substr(0, end));
+                pending.erase(0, end + 1);
+                if (line.rfind(marker, 0) != 0)
+                    continue;
+                const auto status = line.substr(marker.size());
+                if (status == "0") return SONETTE_OK;
+                reason = "Android input 执行失败，退出码 " + status;
+                return SONETTE_ERR_IO;
+            }
+            if (pending.size() > 4096) pending.clear();
+        }
+        if (::GetTickCount64() >= deadline)
+        {
+            reason = "等待 adb shell 回执超时，执行结果未知";
+            return SONETTE_ERR_TIMEOUT;
+        }
+        reason = "adb shell 回执中断，执行结果未知";
+        return SONETTE_ERR_IO;
     }
 
     /***********************************************************
@@ -1114,6 +1063,11 @@ struct SonetteInput::Shell
     ***********************************************************/
     void vsHAL_Shell_Stop()
     {
+        if (stdout_pipe != nullptr)
+        {
+            ::CloseHandle(stdout_pipe);
+            stdout_pipe = nullptr;
+        }
         if (stdin_pipe != nullptr)
         {
             ::CloseHandle(stdin_pipe);
@@ -1149,12 +1103,12 @@ namespace sonette::internal
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Internal_Send(SonetteInput* input, const std::string& command)
-    * comment:     节流 → 写入常驻 shell → 失败则重连重试一次
-    * input:       input指针对象, 命令文本(不含换行)
-    * output:      SONETTE_OK / SONETTE_ERR_IO
+    * Function:    u8sHAL_Internal_Send(SonetteInput* input, const std::string& command, int duration_ms)
+    * comment:     节流 → 发送前检查连接 → 等待设备回执
+    * input:       input指针对象, 命令文本(不含换行), 操作预计时长
+    * output:      SONETTE_OK / SONETTE_ERR_IO / SONETTE_ERR_TIMEOUT
     ***********************************************************/
-    int u8sHAL_Internal_Send(SonetteInput* input, const std::string& command)
+    int u8sHAL_Internal_Send(SonetteInput* input, const std::string& command, int duration_ms)
     {
         /* 节流: 两次动作之间的最小间隔 */
         if (input->min_interval_ms > 0 && input->has_last_action)
@@ -1167,36 +1121,18 @@ namespace sonette::internal
             }
         }
 
-        if (input->shell != nullptr && input->shell->bsHAL_Shell_WriteLine(command))
-        {
-            input->last_action = std::chrono::steady_clock::now();
-            input->has_last_action = true;
-            input->vsHAL_Device_SetOk();
-            return SONETTE_OK;
-        }
-
-        /* 走到这里说明 shell 已退出(设备掉线 / 模拟器重启), 重连一次 */
         std::string reason;
-        if (input->shell == nullptr)
-        {
-            input->shell = new (std::nothrow) SonetteInput::Shell();
-            if (input->shell == nullptr)
-            {
-                return u8sHAL_Internal_Fail(input, SONETTE_ERR_IO, "无法分配 shell 资源");
-            }
-        }
-        input->shell->vsHAL_Shell_Stop();
-        if (!input->shell->bsHAL_Shell_Start(input->adb_exe, input->serial, &reason))
-        {
-            input->ready = false;
+        if (!input->shell->bsHAL_Shell_IsAlive() &&
+            !input->shell->bsHAL_Shell_Start(input->adb_exe, input->serial, &reason))
             return u8sHAL_Internal_Fail(input, SONETTE_ERR_IO, "adb shell 重连失败: " + reason);
-        }
-        if (!input->shell->bsHAL_Shell_WriteLine(command))
-        {
-            input->ready = false;
-            return u8sHAL_Internal_Fail(input, SONETTE_ERR_IO, "写入 adb shell 失败(设备可能已断开)");
-        }
 
+        const int status = input->shell->Execute(command, duration_ms, reason);
+        if (status != SONETTE_OK)
+        {
+            // 已提交的动作可能实际完成。关闭旧通道，下一次调用再重连，禁止自动重复点击。
+            input->shell->vsHAL_Shell_Stop();
+            return u8sHAL_Internal_Fail(input, status, reason);
+        }
         input->last_action = std::chrono::steady_clock::now();
         input->has_last_action = true;
         input->vsHAL_Device_SetOk();
@@ -1513,6 +1449,7 @@ extern "C"
         {
             std::lock_guard<std::mutex> lock(input->mutex);
             input->ready = false;
+            sonette::internal::CloseNemu(input);
             if (input->shell != nullptr)
             {
                 input->shell->vsHAL_Shell_Stop();

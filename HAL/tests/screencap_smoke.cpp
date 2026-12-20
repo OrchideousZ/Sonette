@@ -152,6 +152,16 @@ int main(int argc, char** argv)
             "Raw 通道 3 个采样点 BGR 正确(RGBA→BGR 且未上下翻转)");
     }
 
+    _putenv_s("FAKE_RAW_16", "1");
+    code = u8gHAL_Device_Screencap(handle, raw_pixels.data(), static_cast<int>(raw_pixels.size()), &width, &height);
+    check(code == SONETTE_OK && check_raw_pixel(raw_pixels, width, 0, 0) &&
+          check_raw_pixel(raw_pixels, width, 1279, 719), "16 字节 RAW 帧头首尾像素正确");
+    _putenv_s("FAKE_TRUNCATE", "1");
+    check(u8gHAL_Device_Screencap(handle, raw_pixels.data(), static_cast<int>(raw_pixels.size()), &width, &height)
+          != SONETTE_OK, "拒绝截断的 RAW 帧");
+    _putenv_s("FAKE_TRUNCATE", "");
+    _putenv_s("FAKE_RAW_16", "");
+
     /* ── 3) Auto 通道 ────────────────────────────────────── */
     check(
         u8gHAL_Device_SetScreencapMethod(handle, SONETTE_CAPTURE_AUTO) == SONETTE_OK,

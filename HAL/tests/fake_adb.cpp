@@ -101,7 +101,7 @@ int main(int argc, char** argv)
 
     if (contains(joined, "devices"))
     {
-        emit("List of devices attached\r\nFAKE123\tdevice\r\n\r\n");
+        emit("List of devices attached\r\nFAKE123\tdevice\r\n127.0.0.1:16448\tdevice\r\n\r\n");
         return 0;
     }
     if (contains(joined, "wm size"))
@@ -156,7 +156,8 @@ int main(int argc, char** argv)
          * 像素图案 R = x&0xFF, G = y&0xFF, B = 128, A = 255, 便于测试定位错误 */
         const unsigned int raw_width = 1280;
         const unsigned int raw_height = 720;
-        std::vector<unsigned char> raw(12 + static_cast<size_t>(raw_width) * raw_height * 4);
+        const size_t header = std::getenv("FAKE_RAW_16") ? 16 : 12;
+        std::vector<unsigned char> raw(header + static_cast<size_t>(raw_width) * raw_height * 4);
         const auto put32 = [&raw](size_t offset, unsigned int value) {
             raw[offset + 0] = static_cast<unsigned char>(value & 0xFF);
             raw[offset + 1] = static_cast<unsigned char>((value >> 8) & 0xFF);
@@ -170,20 +171,21 @@ int main(int argc, char** argv)
         {
             for (unsigned int x = 0; x < raw_width; ++x)
             {
-                const size_t offset = 12 + (static_cast<size_t>(y) * raw_width + x) * 4;
+                const size_t offset = header + (static_cast<size_t>(y) * raw_width + x) * 4;
                 raw[offset + 0] = static_cast<unsigned char>(x & 0xFF);
                 raw[offset + 1] = static_cast<unsigned char>(y & 0xFF);
                 raw[offset + 2] = 128;
                 raw[offset + 3] = 255;
             }
         }
-        std::fwrite(raw.data(), 1, raw.size(), stdout);
+        std::fputs("diagnostic only\n", stderr);
+        std::fwrite(raw.data(), 1, raw.size() - (std::getenv("FAKE_TRUNCATE") ? 1 : 0), stdout);
         std::fflush(stdout);
         return 0;
     }
 
-    /* 最后一个参数是 shell => 常驻会话 */
-    if (argc >= 2 && std::strcmp(argv[argc - 1], "shell") == 0)
+    /* 最后两个参数是 shell -T => 常驻会话 */
+    if (argc >= 2 && std::strcmp(argv[argc - 1], "-T") == 0)
     {
         char buffer[4096];
         while (std::fgets(buffer, static_cast<int>(sizeof(buffer)), stdin) != nullptr)
@@ -197,8 +199,14 @@ int main(int argc, char** argv)
             {
                 continue;
             }
-            log_line("[stdin] " + line);
-            /* 真机上的 input 命令不回显, 这里也保持安静 */
+            log_line("[stdin] " + line.substr(0, line.find(';')));
+            auto marker = line.find("SONETTE_");
+            if (marker == std::string::npos) return 1;
+            if (std::getenv("FAKE_SHELL_DROP")) return 1;
+            if (std::getenv("FAKE_SHELL_TIMEOUT")) continue;
+            emit("SONETTE_9999:0\n");
+            emit(line.substr(marker, line.find(':', marker) - marker + 1).c_str());
+            emit(std::getenv("FAKE_SHELL_ERROR") ? "7\r\n" : "0\r\n");
         }
         log_line("[exit] stdin closed");
         return 0;

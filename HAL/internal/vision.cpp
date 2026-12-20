@@ -97,7 +97,7 @@ namespace
     int8_t vsHAL_Vision_Quantize(float value, float scale, int32_t zero)
     {
         const int32_t quantized =
-            static_cast<int32_t>(std::lround(value / scale)) + zero;
+            static_cast<int32_t>(std::lround((std::min)(value / scale, 255.0f))) + zero;
         if (quantized < -128)
         {
             return static_cast<int8_t>(-128);
@@ -330,6 +330,13 @@ namespace
             }
         }
 
+        for (int i = 0; i < count; ++i)
+        {
+            const float cls = out_boxes[i * 6 + 5];
+            if (!std::isfinite(cls) || cls < 0 || cls >= static_cast<float>(vision->labels.size()) ||
+                cls != std::floor(cls))
+                return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, "输出类别索引与标签不匹配");
+        }
         *out_count = count;
         return SONETTE_OK;
     }
@@ -516,6 +523,9 @@ namespace sonette::internal
                 library, "TfLiteInterpreterGetInputTensor", &api->InterpreterGetInputTensor) &&
             bsHAL_Vision_Resolve(
                 library, "TfLiteInterpreterGetOutputTensor", &api->InterpreterGetOutputTensor) &&
+            bsHAL_Vision_Resolve(library, "TfLiteInterpreterGetInputTensorCount", &api->InterpreterGetInputTensorCount) &&
+            bsHAL_Vision_Resolve(library, "TfLiteInterpreterGetOutputTensorCount", &api->InterpreterGetOutputTensorCount) &&
+            bsHAL_Vision_Resolve(library, "TfLiteTensorByteSize", &api->TensorByteSize) &&
             bsHAL_Vision_Resolve(library, "TfLiteTensorType", &api->TensorType) &&
             bsHAL_Vision_Resolve(library, "TfLiteTensorNumDims", &api->TensorNumDims) &&
             bsHAL_Vision_Resolve(library, "TfLiteTensorDim", &api->TensorDim) &&
@@ -651,7 +661,7 @@ namespace sonette::internal
     {
         if (!bsHAL_Vision_ReadFile(model_path, &vision->model_buffer))
         {
-            return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, std::string("读取模型失败: ") + model_path);
+            return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, std::string("读取模型失败: ") + (model_path ? model_path : "(null)"));
         }
 
         vision->model = vision->api.ModelCreate(vision->model_buffer.data(), vision->model_buffer.size());
@@ -678,41 +688,66 @@ namespace sonette::internal
             return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, "TfLiteInterpreterAllocateTensors 失败");
         }
 
-        /* 输入张量: [1, H, W, 3] */
-        const TfLiteTensor* input = vision->api.InterpreterGetInputTensor(vision->interpreter, 0);
-        if (input == nullptr || vision->api.TensorNumDims(input) != 4)
-        {
-            return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, "输入张量形状不是 [1,H,W,3]");
-        }
-        vision->input_height = vision->api.TensorDim(input, 1);
-        vision->input_width = vision->api.TensorDim(input, 2);
-        vision->input_channels = vision->api.TensorDim(input, 3);
-        if (vision->input_width <= 0 || vision->input_height <= 0 || vision->input_channels != 3)
-        {
-            return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, "输入张量尺寸非法");
-        }
+        const auto& api = vision->api;
+        auto reject = [vision](const std::string& reason) {
+            return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, "模型不兼容: " + reason);
+        };
+        if (api.InterpreterGetInputTensorCount(vision->interpreter) != 1 ||
+            api.InterpreterGetOutputTensorCount(vision->interpreter) != 1)
+            return reject("需要单输入和单输出");
 
-        vision->input_int8 = vision->api.TensorType(input) == kTfLiteInt8;
-        if (vision->input_int8)
-        {
-            const TfLiteQuantizationParams params = vision->api.TensorQuantizationParams(input);
-            vision->input_scale = params.scale > 0.0f ? params.scale : (1.0f / 255.0f);
-            vision->input_zero = params.zero_point;
-        }
+        // INT8 权重量化允许 Float32 边界。只按运行时报告的类型访问内存。
+        auto validate = [&](const TfLiteTensor* t, bool& int8, float& scale, int32_t& zero) {
+            if (!t || !api.TensorData(t))
+                return false;
+            const auto type = api.TensorType(t);
+            int8 = type == kTfLiteInt8;
+            if (!int8 && type != kTfLiteFloat32)
+                return false;
+            if (int8)
+            {
+                const auto q = api.TensorQuantizationParams(t);
+                if (!std::isfinite(q.scale) || q.scale <= 0 || q.zero_point < -128 || q.zero_point > 127)
+                    return false;
+                scale = q.scale;
+                zero = q.zero_point;
+            }
+            size_t bytes = int8 ? 1 : sizeof(float);
+            for (int i = 0; i < api.TensorNumDims(t); ++i)
+            {
+                const int dim = api.TensorDim(t, i);
+                if (dim <= 0 || bytes > INT32_MAX / static_cast<size_t>(dim))
+                    return false;
+                bytes *= dim;
+            }
+            return bytes == api.TensorByteSize(t);
+        };
+        const auto* input = api.InterpreterGetInputTensor(vision->interpreter, 0);
+        if (!validate(input, vision->input_int8, vision->input_scale, vision->input_zero))
+            return reject("输入类型、量化参数或字节数异常，仅支持 INT8 / Float32 接口");
+        if (api.TensorNumDims(input) != 4 || api.TensorDim(input, 0) != 1 || api.TensorDim(input, 3) != 3)
+            return reject("输入应为 [1,H,W,3]");
+        vision->input_height = api.TensorDim(input, 1);
+        vision->input_width = api.TensorDim(input, 2);
+        vision->input_channels = 3;
 
-        /* 输出张量: 只记录量化参数, 形状在检测时按维数分流解析 */
-        const TfLiteTensor* output = vision->api.InterpreterGetOutputTensor(vision->interpreter, 0);
-        if (output == nullptr)
+        const auto* output = api.InterpreterGetOutputTensor(vision->interpreter, 0);
+        if (!validate(output, vision->output_int8, vision->output_scale, vision->output_zero))
+            return reject("输出类型、量化参数或字节数异常，仅支持 INT8 / Float32 接口");
+        const int rank = api.TensorNumDims(output);
+        if (rank == 3 && api.TensorDim(output, 0) == 1)
         {
-            return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, "取不到输出张量");
+            const int classes = api.TensorDim(output, 1) - 4;
+            if (classes <= 0 || static_cast<size_t>(classes) != vision->labels.size())
+                return reject("输出 [1,4+C,N] 类别数 " + std::to_string(classes) +
+                              " 与标签数 " + std::to_string(vision->labels.size()) + " 不匹配");
         }
-        vision->output_int8 = vision->api.TensorType(output) == kTfLiteInt8;
-        if (vision->output_int8)
-        {
-            const TfLiteQuantizationParams params = vision->api.TensorQuantizationParams(output);
-            vision->output_scale = params.scale > 0.0f ? params.scale : 1.0f;
-            vision->output_zero = params.zero_point;
-        }
+        else if (rank != 2 || api.TensorDim(output, 1) != 6)
+            return reject("输出应为 [1,4+C,N] 或 [N,6]");
+        vision->output_rank = rank;
+        vision->output_bytes = api.TensorByteSize(output);
+        for (int i = 0; i < rank; ++i)
+            vision->output_dims[i] = api.TensorDim(output, i);
         return SONETTE_OK;
     }
 
@@ -734,7 +769,7 @@ namespace sonette::internal
         int* out_count)
     {
         if (vision == nullptr || bgr == nullptr || out_boxes == nullptr || out_count == nullptr ||
-            width <= 0 || height <= 0 || max_boxes <= 0)
+            width <= 0 || height <= 0 || width > INT32_MAX / 3 / height || max_boxes <= 0 || max_boxes > INT32_MAX / 6)
         {
             return SONETTE_ERR_INVALID_ARG;
         }
@@ -743,6 +778,8 @@ namespace sonette::internal
             return vision->u8sHAL_Vision_SetError(SONETTE_ERR_STATE, "视觉模块未就绪");
         }
 
+        *out_count = 0;
+        vision->vsHAL_Vision_SetOk();
         vsHAL_Vision_FillInput(vision, bgr, width, height);
 
         if (vision->api.InterpreterInvoke(vision->interpreter) != kTfLiteOk)
@@ -751,7 +788,15 @@ namespace sonette::internal
         }
 
         const TfLiteTensor* output = vision->api.InterpreterGetOutputTensor(vision->interpreter, 0);
-        const int32_t dims = vision->api.TensorNumDims(output);
+        const auto& api = vision->api;
+        if (!output || !api.TensorData(output) || api.TensorByteSize(output) != vision->output_bytes ||
+            api.TensorType(output) != (vision->output_int8 ? kTfLiteInt8 : kTfLiteFloat32) ||
+            api.TensorNumDims(output) != vision->output_rank)
+            return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, "推理后输出张量与初始化时不一致");
+        const int dims = vision->output_rank;
+        for (int i = 0; i < dims; ++i)
+            if (api.TensorDim(output, i) != vision->output_dims[i])
+                return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, "不支持动态变化的输出形状");
 
         int decode_code = SONETTE_OK;
         if (dims == 2)

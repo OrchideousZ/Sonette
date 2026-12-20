@@ -5,12 +5,14 @@
 
 from service.config import DEFAULT_CONFIG, load_config
 from service.engine import Engine
+from service.recognition import Recognizer
 from service.hal import Control, HalError
 from service.scene import SceneMatcher, load_scene_definitions
 from service.vision import Vision
 
 __all__ = [
     "Engine",
+    "Recognizer",
     "Control",
     "Vision",
     "SceneMatcher",

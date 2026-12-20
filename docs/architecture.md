@@ -28,7 +28,7 @@
 ┌──────────────▼───────────────────────────────────────────┐
 │  HAL/        底层(C++), 编译成 sonette_control.dll        │
 │  动作: tap / long_press / swipe / screencap / (future) press│
-│  视觉: YOLO 检测(TFLite, 运行时动态加载)                  │
+│  视觉: YOLO (TFLite)、区域模板匹配、颜色识别               │
 │  只认坐标与像素, 不认识游戏、不认识文字、不认识任务       │
 └──────────────┬───────────────────────────────────────────┘
                │
@@ -58,6 +58,7 @@ Sonette_Multi/
 │  │  └─ image.cpp             #   PNG 解码(WIC, 零第三方依赖)
 │  ├─ click.cpp                #   点击、长按
 │  ├─ swipe.cpp                #   滑动
+│  ├─ match.cpp                #   亮度模板匹配 / 颜色占比
 │  ├─ vision.cpp               #   YOLO 模型加载与检测(对外 C ABI)
 │  ├─ CMakeLists.txt
 │  ├─ tests/                   #   fake_adb + control_smoke + vision_smoke + screencap_smoke
@@ -68,6 +69,8 @@ Sonette_Multi/
 │  ├─ __init__.py              #   只导出 Engine / Control / HalError / load_config
 │  ├─ engine.py                #   门面: app 唯一入口
 │  ├─ hal.py                   #   设备控制 ctypes 绑定(全工程唯一加载 DLL 的地方)
+│  ├─ recognition.py           #   区域匹配与 YOLO 结果合并
+│  ├─ labels.py                #   旧标签别名与规范名
 │  ├─ vision.py                #   视觉 ctypes 绑定(YOLO 检测)
 │  ├─ config.py                #   配置加载与默认值
 │  ├─ scene.py                 #   场景判定(集合运算, 定义来自 assets/)
@@ -103,7 +106,8 @@ Sonette_Multi/
 | 线程 | 单 handle 内部串行；可跨线程调用 |
 | 生命周期 | `gHAL_Create_Controller()` 失败也返回 handle（错误靠 status 查），用完必须 `vHAL_Destroy_Controller()` |
 | 命名 | 静态函数 `u8sHAL_<模块>_<动作>`；导出函数 `u8gHAL_<模块>_<动作>`；`_Ref` 后缀 = 参考坐标系版本 |
-| 截图通道 | 对齐 MAA：`AUTO` 首次截图时逐个实测选最快；`PNG`（`exec-out screencap -p`）、`RAW`（`exec-out screencap`，12 字节头 + 像素）、`NEMU`（MuMu IPC 直读显存）。`GetScreencapMethod` 可查当前通道，`GetScreencapCost` 给出耗时 |
+| 模型 | INT8 量化。当前 best_int8.tflite 的外部输入输出为 Float32，HAL 按张量实际类型处理 INT8 或 Float32。输入 [1,H,W,3]，输出 [1,4+C,N] 时校验标签数 C，另兼容 [N,6] |
+| 截图通道 | 对齐 MAA：`AUTO` 首次截图时逐个实测选最快；`PNG`（`exec-out screencap -p`）、`RAW`（`exec-out screencap`，12 或 16 字节头 + 像素）、`NEMU`（MuMu 12 的 shell/adb.exe 同目录下使用 sdk/external_renderer_ipc.dll，按 .nemu 端口转发匹配实例，读取默认显示屏）。`GetScreencapMethod` 可查当前通道，`GetScreencapCost` 给出耗时 |
 | 产物 | `HAL/bin/sonette_control.dll`，静态链接运行时，只依赖 KERNEL32/msvcrt |
 
 **为什么是 C ABI 而不是 pybind11**
@@ -120,14 +124,14 @@ Sonette_Multi/
 |---|---|
 | 对外 | `Engine`（门面）、`load_config`、`HalError` |
 | 唯一性 | `hal.py` 是全工程唯一 `import ctypes` / 加载 DLL 的地方 |
-| 职责 | 把 HAL 的"命令"包装成业务友好的方法；持有当前语言上下文；将来承载 scan / ocr |
+| 职责 | 把 HAL 的"命令"包装成业务友好的方法；持有当前语言上下文；统一识别与场景判定 |
 | 禁止 | 不写状态流程（app 的事）；不解析具体按钮语义（assets 的事） |
 
 `Engine` 当前能力：`tap / tap_box / tap_ref / tap_box_ref / long_press / swipe / swipe_ref / screencap / scan / click_label / is_app_running / launch_app / sleep`。
 `screencap()` 返回 `(H, W, 3) uint8 BGR`（`np.frombuffer` 零拷贝视图）。
-`scan()` 一帧完成"截图 → 检测 → 场景判定"，返回 `(detections, scene)`；坐标已由 HAL 换算回帧像素系。
+`scan()` 一帧完成"截图 → 检测 → 场景判定"，返回 `(detections, scene)`；框统一使用原图像素。详见[混合识别与标签迁移](recognition.md)。
 场景定义在 `assets/share/scene_defs.json`（无语言差异），按 `assets/<lang>/ → share/ → cn/` 降级查找。
-**当前只保留 `LOGIN_MENU` / `MAIN_MENU` 两个场景**（其余等重做）；`required_any` / `forbidden` / `priority` 这些机制由 `tests/test_scene.py` 用合成定义守着，补场景时不会失效。
+当前场景为 `LOGIN_MENU`、`POPUP_ANNOUNCEMENT` 和 `MAIN_MENU`。
 待补：`ocr()`。
 
 ### 3.3 app（Python）
@@ -274,6 +278,6 @@ HAL 的"永不更新"是这套架构最重要的收益：**活动更新不会引
 | 首个控制后端 | ADB | 覆盖面最广；性能瓶颈留待 minitouch/nemu 解决 |
 | 滑动时长 | ×2.5 | SRC 实测 ADB swipe 过快会被判成点击 |
 | 短滑动 | 静默丢弃 | 同上，避免误触 |
-| 点击返回 | 不等设备确认 | 调用方本就带 sleep；避免 HAL 阻塞 |
+| 输入返回 | 常驻 adb shell -T 等待命令退出码 | 超时为操作时长加 5 秒。回执丢失时不重放，下一条操作重连。UI 状态由上层确认 |
 | 配置格式 | JSON 默认，YAML 可选 | 默认路径要么零依赖、要么"开箱即跑"；YAML 保留给 `pip install pyyaml` 的用户 |
 | `Service/` 目录名 | 改为小写 `service/` | Python 包命名规范，import 更自然 |

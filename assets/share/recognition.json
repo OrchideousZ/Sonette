@@ -1,0 +1,24 @@
+{
+    "size": [640, 360],
+    "rules": {
+        "System_btn_login": {
+            "type": "template",
+            "roi": [286, 256, 354, 281],
+            "images": ["login/start_stage.png", "login/start_airship.png", "login/start_forest.png"],
+            "threshold": 0.70,
+            "guards": [
+                {"type": "color", "roi": [22, 302, 44, 322], "rgb": [20, 149, 215], "tolerance": 35, "threshold": 0.30},
+                {"type": "template", "roi": [597, 310, 635, 350], "images": ["login/toolbar.png"], "threshold": 0.80}
+            ]
+        },
+        "System_btn_shut": {
+            "type": "template",
+            "roi": [564, 36, 608, 74],
+            "images": ["login/close.png"],
+            "threshold": 0.80,
+            "guards": [
+                {"type": "color", "roi": [545, 40, 576, 68], "rgb": [230, 204, 188], "tolerance": 30, "threshold": 0.65}
+            ]
+        }
+    }
+}

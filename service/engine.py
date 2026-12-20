@@ -3,12 +3,12 @@
 职责边界:
     · 持有 HAL 控制器, 把它翻译成"游戏语义友好"的接口(tap_box / swipe / ...);
     · 统一异常、日志、配置;
-    · 未来截图(screencap)、场景匹配(scan)、OCR 都会挂在这里,
+    · 统一截图、区域识别、YOLO 检测和场景判断,
       让 app 层面对的是 "engine.scan()" 而不是一堆 ctypes 调用。
 
 不在本层做的事:
     · 不写任何任务流程(app 的职责);
-    · 不做分辨率换算(HAL 的职责);
+    · 坐标映射由 HAL 和 Recognizer 封装;
     · 不认识具体按钮名(assets 的职责)。
 """
 
@@ -22,6 +22,8 @@ import numpy as np
 from service.hal import Control, HalError, hal_version
 from service.scene import SceneMatcher, load_scene_definitions
 from service.vision import Vision
+from service.labels import canonical
+from service.recognition import Recognizer
 
 logger = logging.getLogger("service.engine")
 
@@ -86,6 +88,8 @@ class Engine:
         self._lang = str(self.config.get("lang", "cn"))
         self._assets_root = self.config.get("assets", {}).get("root")
         self._matcher: SceneMatcher | None = None
+        self._dll_path = dll_path
+        self._recognizer = Recognizer(self._lang, self._assets_root, dll_path)
 
     # ── 生命周期 ────────────────────────────────────────────────
 
@@ -175,6 +179,7 @@ class Engine:
                 raise HalError(-7, "视觉模块在配置里被禁用(vision.enabled=false)", "vision")
             logger.info("加载 YOLO 模型...")
             self._vision = Vision(
+                dll_path=self._dll_path,
                 model_path=self._vision_model,
                 labels_path=self._vision_labels,
                 conf_threshold=self._vision_conf,
@@ -191,7 +196,7 @@ class Engine:
     @property
     def labels(self) -> list[str]:
         """YOLO 的类别名列表。"""
-        return self.vision.labels
+        return [canonical(n) for n in self.vision.labels]
 
     @property
     def matcher(self) -> SceneMatcher:
@@ -201,46 +206,43 @@ class Engine:
             self._matcher = SceneMatcher(definitions)
             logger.info("场景定义已加载: %d 个场景", len(self._matcher.scenes))
 
-            # 定义里引用、但 YOLO 标签表里没有的名字 —— 相关场景会永远匹配不上, 必须报出来
+            # 定义里引用、但识别器不提供的名字 —— 相关场景会永远匹配不上, 必须报出来
             if self._vision is not None:
-                missing = self._matcher.validate(self._vision.labels)
+                missing = self._matcher.validate([*self.labels, *self._recognizer.rules])
                 for scene_name, absent in missing.items():
                     logger.warning("场景 %s 引用了不存在的标签: %s", scene_name, ", ".join(absent))
         return self._matcher
 
+    def find_all(self, label: str, image: np.ndarray | None = None, conf: float | None = None) -> list[dict]:
+        """查询一个目标，接受旧标签。局部规则不需要加载模型，也不覆盖上次 scan。"""
+        name = canonical(label)
+        frame = self.screencap() if image is None else image
+        vision = self.vision if self._vision_enabled and name not in self._recognizer.rules else None
+        return self._recognizer.scan(frame, vision, conf, targets=[name])
+
+    def find(self, label: str, image: np.ndarray | None = None, conf: float | None = None) -> dict | None:
+        return max(self.find_all(label, image, conf), key=lambda d: d["conf"], default=None)
+
+    def appear(self, label: str, image: np.ndarray | None = None, conf: float | None = None) -> bool:
+        return self.find(label, image, conf) is not None
+
+    def appear_then_click(self, label: str, conf: float | None = None, sleep: float = 0.5) -> bool:
+        hit = self.find(label, conf=conf)
+        if not hit:
+            return False
+        self.tap_box(*hit["box"])
+        if sleep:
+            self.sleep(sleep)
+        return True
+
     def scan(
         self, image: np.ndarray | None = None, conf: float | None = None
     ) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
-        """一帧完成"截图 → 检测 → 场景判定"。
-
-        Args:
-            image: 要检测的帧; None 表示现截一帧。
-            conf: 置信度过滤阈值; None 表示不过滤(用模型配置里的阈值)。
-
-        Returns:
-            (detections, scene)
-            detections: [{'label': str, 'conf': float, 'box': [x1,y1,x2,y2],
-                          'center': (cx, cy)}, ...]
-                        坐标是帧的像素坐标系, HAL 已做过模型输入尺寸的换算。
-            scene: 命中的场景 dict(含 name / priority / action 等), 或 None。
-        """
+        """同帧混合识别。conf 仅覆盖 YOLO 阈值，局部规则使用各自阈值。"""
         frame = self.screencap() if image is None else image
-        raw = self.vision.detect(frame)
-
-        detections: list[dict[str, Any]] = []
-        for x1, y1, x2, y2, score, cls_id in raw:
-            if conf is not None and score < conf:
-                continue
-            box = [int(x1), int(y1), int(x2), int(y2)]
-            detections.append(
-                {
-                    "label": self.vision.label(int(cls_id)),
-                    "conf": float(score),
-                    "box": box,
-                    "center": ((box[0] + box[2]) // 2, (box[1] + box[3]) // 2),
-                }
-            )
-
+        detections = self._recognizer.scan(frame, self.vision if self._vision_enabled else None, conf)
+        for hit in detections:
+            logger.debug("%s %s %.3f %s", hit["source"], hit["label"], hit["conf"], hit["box"])
         scene = self.matcher.match(detections)
         self._last_detections = detections
         self._last_scene = scene
@@ -263,6 +265,7 @@ class Engine:
 
         语义同 Sonette 的 Engine.click_label: 找不到返回 False, 不抛异常。
         """
+        label = canonical(label)
         for item in self._last_detections:
             if item["label"] != label:
                 continue

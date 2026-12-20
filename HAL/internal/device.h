@@ -56,8 +56,8 @@ struct SonetteInput
     int active_method = 1;    /* 实际在用的通道 */
     bool capture_resolved = false; /* Auto 是否已测速选路 */
     int capture_cost_ms = 0;  /* 上次截图耗时, 供上层做节流参考 */
-    void* nemu_library = nullptr;
-    bool nemu_connected = false;
+    struct Nemu;
+    Nemu* nemu = nullptr;
 
     std::mutex mutex;    /* 单 handle 串行化 */
     std::mt19937 rng{ std::random_device{}() };
@@ -93,13 +93,13 @@ namespace sonette::internal
     int u8sHAL_Internal_Fail(SonetteInput* input, int code, const std::string& message);
 
     /***********************************************************
-    * Function:    u8sHAL_Internal_Send(SonetteInput* input, const std::string& command)
-    * comment:     下发一条输入命令: 节流 → 写入常驻 shell → 失败则重连重试一次
-    * input:       input指针对象, 命令文本(不含换行)
-    * output:      SONETTE_OK / SONETTE_ERR_IO
+    * Function:    u8sHAL_Internal_Send(SonetteInput* input, const std::string& command, int duration_ms)
+    * comment:     下发一条输入命令: 节流 → 发送前检查连接 → 等待退出码，发送后不重放
+    * input:       input指针对象, 命令文本(不含换行), 操作预计时长
+    * output:      SONETTE_OK / SONETTE_ERR_IO / SONETTE_ERR_TIMEOUT
     * note:        调用方必须已持有 input->mutex
     ***********************************************************/
-    int u8sHAL_Internal_Send(SonetteInput* input, const std::string& command);
+    int u8sHAL_Internal_Send(SonetteInput* input, const std::string& command, int duration_ms = 0);
 
     /***********************************************************
     * Function:    u8sHAL_Internal_ClampAxis(int value, int limit)

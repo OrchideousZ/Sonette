@@ -25,8 +25,10 @@ add_library(sonette_hal SHARED
     swipe.cpp
     vision.cpp
     internal/device.cpp
+    internal/nemu.cpp
     internal/vision.cpp
     internal/image.cpp
+    match.cpp
 )
 target_include_directories(sonette_hal PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(sonette_hal PRIVATE SONETTE_HAL_BUILD)
@@ -51,12 +53,16 @@ option(SONETTE_BUILD_TESTS "构建离线测试(不需要真机)" ON)
 
 if (SONETTE_BUILD_TESTS)
     add_executable(fake_adb tests/fake_adb.cpp)
+    add_library(fake_nemu SHARED tests/fake_nemu.cpp)
+    set_target_properties(fake_nemu PROPERTIES PREFIX "" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/mock")
 
     add_executable(control_smoke tests/control_smoke.cpp)
     target_link_libraries(control_smoke PRIVATE sonette_hal)
 
     # 视觉冒烟: 需要 models/ 下的真实模型与标签, 运行时参数传入
     add_executable(vision_smoke tests/vision_smoke.cpp)
+    target_compile_definitions(vision_smoke PRIVATE
+        SINGLE_LABEL_FILE="${CMAKE_CURRENT_SOURCE_DIR}/tests/data/single_label.txt")
     target_link_libraries(vision_smoke PRIVATE sonette_hal)
 
     # 截图冒烟: fake_adb 回放 tests/data 下的 PNG

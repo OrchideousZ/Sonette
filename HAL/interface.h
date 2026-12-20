@@ -28,7 +28,7 @@ typedef struct SonetteInput* SonetteHandle;
 /* 返回码: 0 成功, 负数失败 */
 enum SonetteStatus
 {
-    SONETTE_OK = 0,
+    SONETTE_OK = 0, /* 已发送的 input 命令等待设备端退出码 0，界面变化由上层验证 */
     SONETTE_ERR_INVALID_ARG = -1, /* 参数非法(空 handle / 非法数值) */
     SONETTE_ERR_NO_ADB = -2,      /* 找不到 adb 可执行文件 */
     SONETTE_ERR_NO_DEVICE = -3,   /* adb 可用但没有可用的设备 */
@@ -67,7 +67,7 @@ SONETTE_API SonetteHandle gHAL_Create_Controller(const char* serial, const char*
 
 /***********************************************************
 * Function:    vHAL_Destroy_Controller(SonetteHandle handle)
-* comment:     释放控制器(优雅关闭常驻 shell, 保证最后一次动作落库)
+* comment:     释放控制器、常驻 shell 和 MuMu IPC 连接
 * input:       handle
 * output:      无
 ***********************************************************/
@@ -405,6 +405,16 @@ SONETTE_API int u8gHAL_Vision_Detect(
     float* out_boxes,
     int max_boxes,
     int* out_count);
+
+/* 紧密排列 BGR24。调用方传入搜索区，返回相对该区左上角的最佳匹配位置。
+ * 亮度归一化互相关分数 [-1,1]。常量模板无定义，返回 INVALID_ARG。 */
+SONETTE_API int u8gHAL_Vision_MatchTemplate(
+    const unsigned char* image, int w, int h, const unsigned char* templ, int tw, int th,
+    int* x, int* y, float* score);
+
+/* 目标色以 0xRRGGBB 表示。返回三通道偏差均不超过 tolerance 的像素占比。 */
+SONETTE_API int u8gHAL_Vision_MatchColor(
+    const unsigned char* image, int w, int h, unsigned int rgb, int tolerance, float* ratio);
 
 #ifdef __cplusplus
 } /* extern "C" */

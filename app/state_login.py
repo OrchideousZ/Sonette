@@ -4,12 +4,12 @@
     1. verify_game() 判断游戏是否在前台; 不在就 launch_game() 拉起, 失败直接终止;
     2. 循环:
          · 弹窗(priority >= 10) → 按场景里的 action 处理掉;
-         · 只要能检出 System_btn_login 就点它(不依赖场景名, 比走场景更稳);
+         · 匹配到登录场景后点击 System_btn_login;
          · 命中 MAIN_MENU → 完成;
          · 其余(加载中 / 画面不认识) → 等 0.5s;
     3. 超时抛 StateError, 不静默通过。
 
-与 Sonette 的唯一差别: 坐标换算已经在 HAL 里做掉, 这里不出现任何 scale/ratio。
+识别算法与坐标映射交给 Service，登录状态只消费场景和目标。
 """
 
 from __future__ import annotations
@@ -28,12 +28,6 @@ LOGIN_BUTTON = "System_btn_login"
 
 #: 弹窗的 priority 阈值(与 service/scene.py 的 PRIORITY_POPUP 一致)
 POPUP_PRIORITY = 10
-
-#: 扫描时的置信度阈值。
-#: Sonette 用的 0.6 在实测里太高: 标题页 START(System_btn_login) 有 0.97,
-#: 但公告弹窗右上角的关闭 X(System_btn_shut) 只有 0.13 —— 阈值 0.6 会直接漏掉, 登录就卡在弹窗上。
-#: 这里降到 0.10, 等模型重训后再调回。
-SCAN_CONF = 0.10
 
 #: 默认登录超时(秒)
 DEFAULT_TIMEOUT_S = 300.0
@@ -64,7 +58,7 @@ class LoginState(State):
         reported_scene: str | None = None
 
         while not self.stopped and time.monotonic() < deadline:
-            _detections, scene = self.engine.scan(conf=SCAN_CONF)
+            _detections, scene = self.engine.scan()
 
             if scene is None:
                 # 加载中, 或画面不在训练集里(那种情况只能靠补训练数据解决)

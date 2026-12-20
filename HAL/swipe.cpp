@@ -52,7 +52,7 @@ namespace
 
         return u8sHAL_Internal_Send(
             input, "input swipe " + std::to_string(x1) + " " + std::to_string(y1) + " " + std::to_string(x2) + " " +
-                       std::to_string(y2) + " " + std::to_string(duration)
+                       std::to_string(y2) + " " + std::to_string(duration), duration
             );
     }
 }   /* namespace */

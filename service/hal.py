@@ -159,6 +159,13 @@ class _Library:
             getattr(dll, name).restype = ctypes.c_int
 
         self._bind_vision()
+        image = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+        point = ctypes.POINTER(ctypes.c_int)
+        score = ctypes.POINTER(ctypes.c_float)
+        dll.u8gHAL_Vision_MatchTemplate.argtypes = image * 2 + [point, point, score]
+        dll.u8gHAL_Vision_MatchTemplate.restype = ctypes.c_int
+        dll.u8gHAL_Vision_MatchColor.argtypes = image + [ctypes.c_uint, ctypes.c_int, score]
+        dll.u8gHAL_Vision_MatchColor.restype = ctypes.c_int
 
     def _bind_vision(self) -> None:
         """视觉模块(SonetteVision 句柄独立于设备句柄)。"""
@@ -212,6 +219,43 @@ def hal_version(dll_path: str | os.PathLike | None = None) -> str:
     """HAL 动态库版本号, 用于启动自检。"""
     lib = _library(_resolve_dll_path(dll_path))
     return lib.dll.strgHAL_Device_GetSonetteVersion().decode("utf-8")
+
+
+class ImageMatcher:
+    """无设备、无模型依赖的 BGR24 区域匹配。"""
+
+    def __init__(self, dll_path=None):
+        self.dll = _library(_resolve_dll_path(dll_path)).dll
+
+    @staticmethod
+    def _image(array):
+        import numpy as np
+
+        if array.dtype != np.uint8 or array.ndim != 3 or array.shape[2] != 3 or not array.size:
+            raise ValueError("需要非空 uint8 BGR 图像")
+        data = np.ascontiguousarray(array)
+        return data.ctypes.data_as(ctypes.c_void_p), data.shape[1], data.shape[0]
+
+    def template(self, image, template):
+        x, y, score = ctypes.c_int(), ctypes.c_int(), ctypes.c_float()
+        code = self.dll.u8gHAL_Vision_MatchTemplate(
+            *self._image(image), *self._image(template), ctypes.byref(x), ctypes.byref(y), ctypes.byref(score)
+        )
+        if code:
+            raise HalError(code, "模板过大、亮度恒定或匹配失败", "MatchTemplate")
+        return x.value, y.value, score.value
+
+    def color(self, image, rgb, tolerance):
+        if len(rgb) != 3 or any(not isinstance(v, int) or not 0 <= v <= 255 for v in (*rgb, tolerance)):
+            raise ValueError("RGB 和容差必须为 0 到 255 的整数")
+        r, g, b = rgb
+        ratio = ctypes.c_float()
+        code = self.dll.u8gHAL_Vision_MatchColor(
+            *self._image(image), (r << 16) | (g << 8) | b, tolerance, ctypes.byref(ratio)
+        )
+        if code:
+            raise HalError(code, "区域颜色匹配失败", "MatchColor")
+        return ratio.value
 
 
 class Control:

@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import ctypes
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -51,6 +52,8 @@ class Vision:
         conf_threshold: float | None = None,
         iou_threshold: float | None = None,
     ) -> None:
+        self._lock = threading.RLock()
+        self._thresholds = (0.4, 0.45)
         self._lib = _library(_resolve_dll_path(dll_path))
         self._labels: list[str] | None = None
 
@@ -146,14 +149,27 @@ class Vision:
 
     def set_threshold(self, conf: float = 0.4, iou: float = 0.45) -> None:
         """置信度阈值与 NMS 的 IoU 阈值。"""
-        handle = self._require_handle()
-        code = self._lib.dll.u8gHAL_Vision_SetThreshold(handle, float(conf), float(iou))
-        if code != SONETTE_OK:
-            raise HalError(code, self._last_error(), "u8gHAL_Vision_SetThreshold")
+        if not (0 <= conf <= 1 and 0 <= iou <= 1):
+            raise ValueError("置信度和 IoU 必须在 [0,1]")
+        with self._lock:
+            code = self._lib.dll.u8gHAL_Vision_SetThreshold(self._require_handle(), conf, iou)
+            if code != SONETTE_OK:
+                raise HalError(code, self._last_error(), "u8gHAL_Vision_SetThreshold")
+            self._thresholds = (conf, iou)
 
-    # ── 检测 ────────────────────────────────────────────────────
+    def detect(self, frame: np.ndarray, conf: float | None = None) -> np.ndarray:
+        """在 HAL 过滤前应用本帧阈值，结束后恢复实例设置。"""
+        with self._lock:
+            previous = self._thresholds
+            if conf is None or conf == previous[0]:
+                return self._detect(frame)
+            self.set_threshold(conf, previous[1])
+            try:
+                return self._detect(frame)
+            finally:
+                self.set_threshold(*previous)
 
-    def detect(self, frame: np.ndarray) -> np.ndarray:
+    def _detect(self, frame: np.ndarray) -> np.ndarray:
         """对一帧 BGR 图像做检测。
 
         Args:
