@@ -60,11 +60,11 @@ class Vision:
         model = _resolve_asset(model_path, DEFAULT_MODEL_PATH)
         labels = _resolve_asset(labels_path, DEFAULT_LABELS_PATH)
 
-        self._handle = self._lib.dll.gHAL_Create_Vision(model.encode("utf-8"), labels.encode("utf-8"))
+        self._handle = self._lib.dll.pgHAL_Create_Vision(model.encode("utf-8"), labels.encode("utf-8"))
         if not self._handle:
-            raise HalError(SONETTE_ERR_STATE, "gHAL_Create_Vision 返回空句柄(内存不足?)", "create")
+            raise HalError(SONETTE_ERR_STATE, "pgHAL_Create_Vision 返回空句柄(内存不足?)", "create")
 
-        status = self._lib.dll.u8gHAL_Vision_GetLastStatus(self._handle)
+        status = self._lib.dll.s32gHAL_Vision_GetLastStatus(self._handle)
         if status != SONETTE_OK:
             message = self._last_error()
             self._destroy()
@@ -81,7 +81,7 @@ class Vision:
     def _destroy(self) -> None:
         handle, self._handle = self._handle, None
         if handle:
-            self._lib.dll.vHAL_Destroy_Vision(handle)
+            self._lib.dll.vgHAL_Destroy_Vision(handle)
 
     def close(self) -> None:
         self._destroy()
@@ -117,15 +117,15 @@ class Vision:
 
     @property
     def input_width(self) -> int:
-        return self._lib.dll.u8gHAL_Vision_GetInputWidth(self._require_handle())
+        return self._lib.dll.s32gHAL_Vision_GetInputWidth(self._require_handle())
 
     @property
     def input_height(self) -> int:
-        return self._lib.dll.u8gHAL_Vision_GetInputHeight(self._require_handle())
+        return self._lib.dll.s32gHAL_Vision_GetInputHeight(self._require_handle())
 
     @property
     def label_count(self) -> int:
-        return self._lib.dll.u8gHAL_Vision_GetLabelCount(self._require_handle())
+        return self._lib.dll.s32gHAL_Vision_GetLabelCount(self._require_handle())
 
     @property
     def labels(self) -> list[str]:
@@ -152,9 +152,9 @@ class Vision:
         if not (0 <= conf <= 1 and 0 <= iou <= 1):
             raise ValueError("置信度和 IoU 必须在 [0,1]")
         with self._lock:
-            code = self._lib.dll.u8gHAL_Vision_SetThreshold(self._require_handle(), conf, iou)
+            code = self._lib.dll.s32gHAL_Vision_SetThreshold(self._require_handle(), conf, iou)
             if code != SONETTE_OK:
-                raise HalError(code, self._last_error(), "u8gHAL_Vision_SetThreshold")
+                raise HalError(code, self._last_error(), "s32gHAL_Vision_SetThreshold")
             self._thresholds = (conf, iou)
 
     def detect(self, frame: np.ndarray, conf: float | None = None) -> np.ndarray:
@@ -187,7 +187,7 @@ class Vision:
 
         boxes = np.zeros((MAX_DETECTIONS, 6), dtype=np.float32)
         count = ctypes.c_int(0)
-        code = self._lib.dll.u8gHAL_Vision_Detect(
+        code = self._lib.dll.s32gHAL_Vision_Detect(
             self._require_handle(),
             contiguous.ctypes.data_as(ctypes.c_void_p),
             width,
@@ -197,7 +197,7 @@ class Vision:
             ctypes.byref(count),
         )
         if code != SONETTE_OK:
-            raise HalError(code, self._last_error(), "u8gHAL_Vision_Detect")
+            raise HalError(code, self._last_error(), "s32gHAL_Vision_Detect")
         return boxes[: count.value].copy()
 
 

@@ -24,6 +24,7 @@ tests/_tmp_assets/
 .vscode/
 .idea/
 *.swp
+.pdev/
 
 # 系统
 Thumbs.db

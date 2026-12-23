@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <cstdint>
 #include "device.h"
 #include "nemu.h"
 
@@ -12,11 +13,11 @@ namespace fs = std::filesystem;
 struct SonetteInput::Nemu
 {
     HMODULE library = nullptr;
-    int connection = 0;
-    int (*connect)(const wchar_t*, int) = nullptr;
-    int (*capture)(int, int, int, int*, int*, unsigned char*) = nullptr;
-    void (*disconnect)(int) = nullptr;
-    std::vector<unsigned char> rgba;
+    int32_t connection = 0;
+    int32_t (*connect)(const wchar_t*, int32_t) = nullptr;
+    int32_t (*capture)(int32_t, int32_t, int32_t, int32_t*, int32_t*, uint8_t*) = nullptr;
+    void (*disconnect)(int32_t) = nullptr;
+    std::vector<uint8_t> rgba;
 
     ~Nemu()
     {
@@ -39,7 +40,7 @@ struct SonetteInput::Nemu
 namespace
 {
     // 只绑定本机实际转发到该 serial 的实例，包含旧版 7555 别名。
-    int FindInstance(const fs::path& root, const std::string& serial)
+    int32_t FindInstance(const fs::path& root, const std::string& serial)
     {
         if (serial.rfind("127.0.0.1:", 0) != 0 && serial.rfind("localhost:", 0) != 0)
             return -1;
@@ -47,7 +48,7 @@ namespace
         if (port.empty() || port.size() > 5 || port.find_first_not_of("0123456789") != std::string::npos)
             return -1;
         const auto attr = "hostport=\"" + port + "\"";
-        int match = -1;
+        int32_t match = -1;
         std::error_code ec;
         for (fs::directory_iterator it(root / "vms", ec), end; !ec && it != end; it.increment(ec))
         {
@@ -84,11 +85,11 @@ namespace sonette::internal
         input->nemu = nullptr;
     }
 
-    int CaptureNemu(SonetteInput* input)
+    int32_t CaptureNemu(SonetteInput* input)
     {
         auto fail = [input](const char* reason) {
             CloseNemu(input);
-            return u8sHAL_Internal_Fail(input, SONETTE_ERR_IO, reason);
+            return s32sHAL_Internal_Fail(input, SONETTE_ERR_IO, reason);
         };
         if (!input->nemu)
         {
@@ -97,7 +98,7 @@ namespace sonette::internal
             const auto root = shell.parent_path();
             if (ec || shell.filename() != L"shell")
                 return fail("MuMu IPC 需要使用安装目录下的 shell/adb.exe");
-            const int instance = FindInstance(root, input->serial);
+            const int32_t instance = FindInstance(root, input->serial);
             if (instance < 0)
                 return fail("MuMu IPC 无法唯一匹配 ADB 端口与实例");
             auto sdk = std::make_unique<SonetteInput::Nemu>();
@@ -114,25 +115,25 @@ namespace sonette::internal
         }
 
         auto& sdk = *input->nemu;
-        constexpr int display = 0;
-        int w = 0, h = 0;
+        constexpr int32_t display = 0;
+        int32_t w = 0, h = 0;
         if (sdk.capture(sdk.connection, display, 0, &w, &h, nullptr) != 0 ||
             w <= 0 || h <= 0 || w > 8192 || h > 8192)
             return fail("MuMu IPC 查询截图尺寸失败");
-        const int bytes = w * h * 4;
+        const int32_t bytes = w * h * 4;
         sdk.rgba.resize(bytes);
-        int actual_w = w, actual_h = h;
+        int32_t actual_w = w, actual_h = h;
         if (sdk.capture(sdk.connection, display, bytes, &actual_w, &actual_h, sdk.rgba.data()) != 0 ||
             actual_w != w || actual_h != h)
             return fail("MuMu IPC 截图失败或截图期间分辨率变化");
 
         // MuMu 12 实测返回自底向上的 RGBA，统一转换成与 ADB 一致的 BGR。
         input->frame_buffer.resize(w * h * 3);
-        for (int y = 0; y < h; ++y)
+        for (int32_t y = 0; y < h; ++y)
         {
             const auto* src = sdk.rgba.data() + (h - 1 - y) * w * 4;
             auto* dst = input->frame_buffer.data() + y * w * 3;
-            for (int x = 0; x < w; ++x)
+            for (int32_t x = 0; x < w; ++x)
             {
                 dst[3 * x]     = src[4 * x + 2];
                 dst[3 * x + 1] = src[4 * x + 1];

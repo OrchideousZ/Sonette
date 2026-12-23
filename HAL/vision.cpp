@@ -6,26 +6,26 @@
  * Version: Ver0.00
 *********************************************************************************/
 /*************************************include************************************/
+/* Standard */
 #include <mutex>
 #include <new>
 #include <string>
-
+#include <cstdint>
+/* User */
 #include "interface.h"
 #include "internal/vision.h"
 
-/********************************************************************************/
 /********************************static functions********************************/
-/********************************************************************************/
 namespace
 {
     /***********************************************************
-    * Function:    u8sHAL_Vision_WithReady(SonetteVisionHandle handle, Function&& function)
+    * Function:    s32sHAL_Vision_WithReady(SonetteVisionHandle handle, Function&& function)
     * comment:     公共入口: 校验句柄与就绪状态并加锁
-    * input:       handle句柄, 具体动作的 lambda
-    * output:      错误码, 或 lambda 的返回值
+    * input:       handle句柄, 具体动作的lambda
+    * output:      错误码, 或lambda的返回值
     ***********************************************************/
     template <typename Function>
-    int u8sHAL_Vision_WithReady(SonetteVisionHandle handle, Function&& function)
+    int32_t s32sHAL_Vision_WithReady(SonetteVisionHandle handle, Function&& function)
     {
         auto* vision = reinterpret_cast<SonetteVision*>(handle);
         if (vision == nullptr)
@@ -42,18 +42,16 @@ namespace
     }
 }   /* namespace */
 
-/********************************************************************************/
-/********************************public interface********************************/
-/********************************************************************************/
+/********************************global interface********************************/
 extern "C"
 {
     /***********************************************************
-    * Function:    gHAL_Create_Vision(const char* model_path, const char* labels_path)
+    * Function:    pgHAL_Create_Vision(const char* model_path, const char* labels_path)
     * comment:     加载 TFLite 模型与标签, 建立视觉句柄
     * input:       model_path模型路径, labels_path标签文件路径(每行一个类别名)
     * output:      handle; 仅内存不足返回 NULL, 其它失败需查 GetLastStatus
     ***********************************************************/
-    SONETTE_API SonetteVisionHandle gHAL_Create_Vision(const char* model_path, const char* labels_path)
+    SONETTE_API SonetteVisionHandle pgHAL_Create_Vision(const char* model_path, const char* labels_path)
     {
         auto* vision = new (std::nothrow) SonetteVision();
         if (vision == nullptr)
@@ -86,12 +84,12 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    vHAL_Destroy_Vision(SonetteVisionHandle handle)
+    * Function:    vgHAL_Destroy_Vision(SonetteVisionHandle handle)
     * comment:     释放解释器、模型与动态库句柄
     * input:       handle句柄
     * output:      无
     ***********************************************************/
-    SONETTE_API void vHAL_Destroy_Vision(SonetteVisionHandle handle)
+    SONETTE_API void vgHAL_Destroy_Vision(SonetteVisionHandle handle)
     {
         auto* vision = reinterpret_cast<SonetteVision*>(handle);
         if (vision == nullptr)
@@ -122,12 +120,12 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Vision_GetLastStatus(SonetteVisionHandle handle)
+    * Function:    s32gHAL_Vision_GetLastStatus(SonetteVisionHandle handle)
     * comment:     最近一次操作的状态码
     * input:       handle句柄
     * output:      SonetteStatus
     ***********************************************************/
-    SONETTE_API int u8gHAL_Vision_GetLastStatus(SonetteVisionHandle handle)
+    SONETTE_API int32_t s32gHAL_Vision_GetLastStatus(SonetteVisionHandle handle)
     {
         auto* vision = reinterpret_cast<SonetteVision*>(handle);
         return vision != nullptr ? vision->status : SONETTE_ERR_INVALID_ARG;
@@ -146,48 +144,48 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Vision_GetInputWidth(SonetteVisionHandle handle)
+    * Function:    s32gHAL_Vision_GetInputWidth(SonetteVisionHandle handle)
     * comment:     模型输入宽度(从张量读取, 不是写死的)
     * input:       handle句柄
     * output:      像素宽度
     ***********************************************************/
-    SONETTE_API int u8gHAL_Vision_GetInputWidth(SonetteVisionHandle handle)
+    SONETTE_API int32_t s32gHAL_Vision_GetInputWidth(SonetteVisionHandle handle)
     {
         auto* vision = reinterpret_cast<SonetteVision*>(handle);
         return vision != nullptr ? vision->input_width : 0;
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Vision_GetInputHeight(SonetteVisionHandle handle)
+    * Function:    s32gHAL_Vision_GetInputHeight(SonetteVisionHandle handle)
     * comment:     模型输入高度
     * input:       handle句柄
     * output:      像素高度
     ***********************************************************/
-    SONETTE_API int u8gHAL_Vision_GetInputHeight(SonetteVisionHandle handle)
+    SONETTE_API int32_t s32gHAL_Vision_GetInputHeight(SonetteVisionHandle handle)
     {
         auto* vision = reinterpret_cast<SonetteVision*>(handle);
         return vision != nullptr ? vision->input_height : 0;
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Vision_GetLabelCount(SonetteVisionHandle handle)
+    * Function:    s32gHAL_Vision_GetLabelCount(SonetteVisionHandle handle)
     * comment:     类别数量
     * input:       handle句柄
     * output:      类别数
     ***********************************************************/
-    SONETTE_API int u8gHAL_Vision_GetLabelCount(SonetteVisionHandle handle)
+    SONETTE_API int32_t s32gHAL_Vision_GetLabelCount(SonetteVisionHandle handle)
     {
         auto* vision = reinterpret_cast<SonetteVision*>(handle);
-        return vision != nullptr ? static_cast<int>(vision->labels.size()) : 0;
+        return vision != nullptr ? static_cast<int32_t>(vision->labels.size()) : 0;
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Vision_GetOutputDims(SonetteVisionHandle handle, int* dims, int capacity)
+    * Function:    s32gHAL_Vision_GetOutputDims(SonetteVisionHandle handle, int32_t* dims, int32_t capacity)
     * comment:     取输出张量的维度形状, 用于核对模型布局是否为 [1, 4+C, N]
     * input:       handle句柄, dims维度出参, capacity最多写入几个
     * output:      维度个数; 负数为错误码
     ***********************************************************/
-    SONETTE_API int u8gHAL_Vision_GetOutputDims(SonetteVisionHandle handle, int* dims, int capacity)
+    SONETTE_API int32_t s32gHAL_Vision_GetOutputDims(SonetteVisionHandle handle, int32_t* dims, int32_t capacity)
     {
         auto* vision = reinterpret_cast<SonetteVision*>(handle);
         if (vision == nullptr)
@@ -213,19 +211,19 @@ extern "C"
                 dims[i] = vision->api.TensorDim(output, i);
             }
         }
-        return static_cast<int>(count);
+        return static_cast<int32_t>(count);
     }
 
     /***********************************************************
-    * Function:    strgHAL_Vision_GetLabel(SonetteVisionHandle handle, int cls_id)
+    * Function:    strgHAL_Vision_GetLabel(SonetteVisionHandle handle, int32_t cls_id)
     * comment:     取某个类别的名称
     * input:       handle句柄, cls_id类别下标
     * output:      类别名; 越界返回空串
     ***********************************************************/
-    SONETTE_API const char* strgHAL_Vision_GetLabel(SonetteVisionHandle handle, int cls_id)
+    SONETTE_API const char* strgHAL_Vision_GetLabel(SonetteVisionHandle handle, int32_t cls_id)
     {
         auto* vision = reinterpret_cast<SonetteVision*>(handle);
-        if (vision == nullptr || cls_id < 0 || cls_id >= static_cast<int>(vision->labels.size()))
+        if (vision == nullptr || cls_id < 0 || cls_id >= static_cast<int32_t>(vision->labels.size()))
         {
             return "";
         }
@@ -233,12 +231,12 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Vision_SetThreshold(SonetteVisionHandle handle, float conf, float iou)
+    * Function:    s32gHAL_Vision_SetThreshold(SonetteVisionHandle handle, float conf, float iou)
     * comment:     设置置信度与 NMS 的 IoU 阈值
     * input:       handle句柄, conf置信度(0~1), iou阈值(0~1)
     * output:      SONETTE_OK / SONETTE_ERR_INVALID_ARG
     ***********************************************************/
-    SONETTE_API int u8gHAL_Vision_SetThreshold(SonetteVisionHandle handle, float conf, float iou)
+    SONETTE_API int32_t s32gHAL_Vision_SetThreshold(SonetteVisionHandle handle, float conf, float iou)
     {
         auto* vision = reinterpret_cast<SonetteVision*>(handle);
         if (vision == nullptr || conf < 0.0f || conf > 1.0f || iou < 0.0f || iou > 1.0f)
@@ -253,23 +251,23 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Vision_Detect(SonetteVisionHandle handle, const unsigned char* bgr,
-    *                                   int width, int height, float* out_boxes,
-    *                                   int max_boxes, int* out_count)
+    * Function:    s32gHAL_Vision_Detect(SonetteVisionHandle handle, const uint8_t* bgr,
+    *                                       int32_t width, int32_t height, float* out_boxes,
+    *                                       int32_t max_boxes, int32_t* out_count)
     * comment:     对一帧 BGR 图像做检测; 结果按 [x1,y1,x2,y2,conf,cls_id] 每框 6 个 float 写入
     * input:       handle句柄, bgr图像, 宽高, 输出缓冲与容量
     * output:      SONETTE_OK 或错误码; 框数写入 out_count(0 也是成功)
     ***********************************************************/
-    SONETTE_API int u8gHAL_Vision_Detect(
+    SONETTE_API int32_t s32gHAL_Vision_Detect(
         SonetteVisionHandle handle,
-        const unsigned char* bgr,
-        int width,
-        int height,
+        const uint8_t* bgr,
+        int32_t width,
+        int32_t height,
         float* out_boxes,
-        int max_boxes,
-        int* out_count)
+        int32_t max_boxes,
+        int32_t* out_count)
     {
-        return u8sHAL_Vision_WithReady(handle, [=](SonetteVision* vision) {
+        return s32sHAL_Vision_WithReady(handle, [=](SonetteVision* vision) {
             return sonette::internal::u8sHAL_Vision_Detect(
                 vision, bgr, width, height, out_boxes, max_boxes, out_count);
         });

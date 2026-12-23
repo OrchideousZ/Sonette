@@ -34,17 +34,17 @@
 namespace
 {
     /* 常量 */
-    constexpr int       const_DefaultWidth_Ref = 1920;      /* core/constants.py: REF_WIDTH */
-    constexpr int       const_DefaultHeight_Ref = 1080;     /* core/constants.py: REF_HEIGHT */
+    constexpr int32_t       const_DefaultWidth_Ref = 1920;      /* core/constants.py: REF_WIDTH */
+    constexpr int32_t       const_DefaultHeight_Ref = 1080;     /* core/constants.py: REF_HEIGHT */
     constexpr double    const_DefaultBoxMargin = 0.2;       /* core/utils.py: random_point_in_box(margin=0.2) */
-    constexpr int       const_DefaultJitter = 2;            /* core/control.py: random.randint(-2, 2) */
+    constexpr int32_t       const_DefaultJitter = 2;            /* core/control.py: random.randint(-2, 2) */
     constexpr unsigned  const_QueryTimeoutMs = 5000;
     constexpr unsigned  const_ScreencapTimeoutMs = 8000;   /* 截图比查询慢, 留足余量 */
     constexpr unsigned  const_AppTimeoutMs = 15000;        /* monkey 启动应用偶尔要十几秒 */
     constexpr unsigned  const_ForegroundTimeoutMs = 10000; /* dumpsys window 输出较大 */
 
     /* 复用 sonette::internal 的共享工具 */
-    using sonette::internal::u8sHAL_Internal_Fail;
+    using sonette::internal::s32sHAL_Internal_Fail;
 
     /***********************************************************
     * Function:    strsHAL_Device_Utf8ToWide(const std::string& text)
@@ -58,14 +58,14 @@ namespace
         {
             return {};
         }
-        const int size =
-            ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+        const int32_t size =
+            ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int32_t>(text.size()), nullptr, 0);
         if (size <= 0)
         {
             return {};
         }
         std::wstring wide(static_cast<size_t>(size), L'\0');
-        ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), wide.data(), size);
+        ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int32_t>(text.size()), wide.data(), size);
         return wide;
     }
 
@@ -134,13 +134,13 @@ namespace
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Device_RunCapture(const std::wstring& command_line, unsigned timeout_ms,
+    * Function:    s32sHAL_Device_RunCapture(const std::wstring& command_line, unsigned timeout_ms,
     *                          std::string* out, std::string* error)
     * comment:     运行一条命令行并收集 stdout, 带超时(用于 adb devices / wm size)
     * input:       command_line完整命令行, timeout_ms超时, error错误描述出参
     * output:      进程退出码(>=0); 失败返回 SONETTE_ERR_* 负值, stdout 写入 out
     ***********************************************************/
-    int u8sHAL_Device_RunCapture(
+    int32_t s32sHAL_Device_RunCapture(
         const std::wstring& command_line,
         unsigned timeout_ms,
         std::string* out, std::string* error, bool binary = false)
@@ -271,7 +271,7 @@ namespace
             }
             return SONETTE_ERR_TIMEOUT;
         }
-        return static_cast<int>(exit_code);
+        return static_cast<int32_t>(exit_code);
     }
 
     /***********************************************************
@@ -322,16 +322,16 @@ namespace
     }
 
     /***********************************************************
-    * Function:    bsHAL_Device_ParseWmSize(const std::string& text, int* width, int* height)
+    * Function:    bsHAL_Device_ParseWmSize(const std::string& text, int32_t* width, int32_t* height)
     * comment:     解析 `wm size` 输出, 优先 Override size, 其次 Physical size
     * input:       wm size 的 stdout, 宽高出参
     * output:      true 表示解析成功
     ***********************************************************/
     bool bsHAL_Device_ParseWmSize(
         const std::string& text,
-        int* width, int* height)
+        int32_t* width, int32_t* height)
     {
-        const auto try_parse = [&text](const char* key, int* out_w, int* out_h) -> bool {
+        const auto try_parse = [&text](const char* key, int32_t* out_w, int32_t* out_h) -> bool {
             const size_t key_pos = text.find(key);
             if (key_pos == std::string::npos)
             {
@@ -349,9 +349,9 @@ namespace
                 ++index;
             }
 
-            int value_w = 0;
+            int32_t value_w = 0;
             const size_t start_w = index;
-            while (index < text.size() && std::isdigit(static_cast<unsigned char>(text[index])))
+            while (index < text.size() && std::isdigit(static_cast<uint8_t>(text[index])))
             {
                 value_w = value_w * 10 + (text[index] - '0');
                 ++index;
@@ -362,9 +362,9 @@ namespace
             }
             ++index;
 
-            int value_h = 0;
+            int32_t value_h = 0;
             const size_t start_h = index;
-            while (index < text.size() && std::isdigit(static_cast<unsigned char>(text[index])))
+            while (index < text.size() && std::isdigit(static_cast<uint8_t>(text[index])))
             {
                 value_h = value_h * 10 + (text[index] - '0');
                 ++index;
@@ -498,45 +498,45 @@ namespace
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Device_CapturePng(SonetteInput* input)
+    * Function:    s32sHAL_Device_CapturePng(SonetteInput* input)
     * comment:     MAA 的 Encode 通道: adb exec-out screencap -p → WIC 解码
     * input:       input对象
     * output:      SONETTE_OK 或错误码
     * note:        用 exec-out 而不是 shell: 后者会分配 PTY, Windows 上可能把 LF 翻成 CRLF 破坏 PNG
     ***********************************************************/
-    int u8sHAL_Device_CapturePng(SonetteInput* input)
+    int32_t s32sHAL_Device_CapturePng(SonetteInput* input)
     {
         std::string png;
         std::string error;
-        const int exit_code = u8sHAL_Device_RunCapture(
+        const int32_t exit_code = s32sHAL_Device_RunCapture(
             strsHAL_Device_BuildAdbCommand(input->adb_exe, input->serial, L"exec-out screencap -p"),
             const_ScreencapTimeoutMs, &png, &error, true);
 
         if (exit_code < 0)
         {
-            return u8sHAL_Internal_Fail(
+            return s32sHAL_Internal_Fail(
                 input, exit_code == SONETTE_ERR_TIMEOUT ? SONETTE_ERR_TIMEOUT : SONETTE_ERR_IO,
                 "截图命令失败: " + error);
         }
         if (exit_code != 0)
         {
-            return u8sHAL_Internal_Fail(
+            return s32sHAL_Internal_Fail(
                 input, SONETTE_ERR_IO, "adb screencap -p 返回 " + std::to_string(exit_code));
         }
         if (png.size() < 8)
         {
-            return u8sHAL_Internal_Fail(
+            return s32sHAL_Internal_Fail(
                 input, SONETTE_ERR_IO,
                 "截图数据为空或过短(" + std::to_string(png.size()) + " 字节), 设备可能已断开");
         }
 
-        int width = 0;
-        int height = 0;
+        int32_t width = 0;
+        int32_t height = 0;
         if (!sonette::internal::bsHAL_Image_DecodePng(
-                reinterpret_cast<const unsigned char*>(png.data()), png.size(), &width, &height,
+                reinterpret_cast<const uint8_t*>(png.data()), png.size(), &width, &height,
                 &input->frame_buffer))
         {
-            return u8sHAL_Internal_Fail(
+            return s32sHAL_Internal_Fail(
                 input, SONETTE_ERR_IO,
                 "PNG 解码失败(" + std::to_string(png.size()) + " 字节, PNG 魔数不匹配?)");
         }
@@ -546,39 +546,39 @@ namespace
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Device_CaptureRaw(SonetteInput* input)
+    * Function:    s32sHAL_Device_CaptureRaw(SonetteInput* input)
     * comment:     MAA 的 Raw 通道: adb exec-out screencap(不带 -p) → 解析原始帧头
     * input:       input对象
     * output:      SONETTE_OK 或错误码
     * note:        尺寸必须与 wm size 一致, 否则视为该通道不可用(避免半残的原始帧被 benchmark 选中)
     ***********************************************************/
-    int u8sHAL_Device_CaptureRaw(SonetteInput* input)
+    int32_t s32sHAL_Device_CaptureRaw(SonetteInput* input)
     {
         std::string raw;
         std::string error;
-        const int exit_code = u8sHAL_Device_RunCapture(
+        const int32_t exit_code = s32sHAL_Device_RunCapture(
             strsHAL_Device_BuildAdbCommand(input->adb_exe, input->serial, L"exec-out screencap"),
             const_ScreencapTimeoutMs, &raw, &error, true);
 
         if (exit_code < 0)
         {
-            return u8sHAL_Internal_Fail(
+            return s32sHAL_Internal_Fail(
                 input, exit_code == SONETTE_ERR_TIMEOUT ? SONETTE_ERR_TIMEOUT : SONETTE_ERR_IO,
                 "原始截图命令失败: " + error);
         }
         if (exit_code != 0)
         {
-            return u8sHAL_Internal_Fail(
+            return s32sHAL_Internal_Fail(
                 input, SONETTE_ERR_IO, "adb screencap 返回 " + std::to_string(exit_code));
         }
 
-        int width = 0;
-        int height = 0;
+        int32_t width = 0;
+        int32_t height = 0;
         if (!sonette::internal::bsHAL_Image_DecodeRawScreencap(
-                reinterpret_cast<const unsigned char*>(raw.data()), raw.size(), &width, &height,
+                reinterpret_cast<const uint8_t*>(raw.data()), raw.size(), &width, &height,
                 &input->frame_buffer))
         {
-            return u8sHAL_Internal_Fail(
+            return s32sHAL_Internal_Fail(
                 input, SONETTE_ERR_IO, "原始帧解析失败(头格式或像素格式不认识)");
         }
         if (width != input->device_width || height != input->device_height)
@@ -595,22 +595,22 @@ namespace
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Device_CaptureOnce(SonetteInput* input, int method, int* cost_ms)
+    * Function:    s32sHAL_Device_CaptureOnce(SonetteInput* input, int32_t method, int32_t* cost_ms)
     * comment:     按指定通道截一帧, 返回耗时(供 auto 选路)
     * input:       input对象, method通道号, cost_ms耗时出参
     * output:      SONETTE_OK 或错误码
     ***********************************************************/
-    int u8sHAL_Device_CaptureOnce(SonetteInput* input, int method, int* cost_ms)
+    int32_t s32sHAL_Device_CaptureOnce(SonetteInput* input, int32_t method, int32_t* cost_ms)
     {
         const auto begin = std::chrono::steady_clock::now();
-        int code = SONETTE_OK;
+        int32_t code = SONETTE_OK;
         switch (method)
         {
         case 1: /* Png */
-            code = u8sHAL_Device_CapturePng(input);
+            code = s32sHAL_Device_CapturePng(input);
             break;
         case 2: /* Raw */
-            code = u8sHAL_Device_CaptureRaw(input);
+            code = s32sHAL_Device_CaptureRaw(input);
             break;
         case 3: /* Nemu */
             code = sonette::internal::CaptureNemu(input);
@@ -621,26 +621,26 @@ namespace
         const auto end = std::chrono::steady_clock::now();
         if (cost_ms != nullptr)
         {
-            *cost_ms = static_cast<int>(
+            *cost_ms = static_cast<int32_t>(
                 std::chrono::duration_cast<std::chrono::milliseconds>(end - begin).count());
         }
         return code;
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Device_SelectFastestCapture(SonetteInput* input)
+    * Function:    s32sHAL_Device_SelectFastestCapture(SonetteInput* input)
     * comment:     逐个通道实测一次, 选最快的那个(对应 MAA 的 run_simple_screenshot_benchmark)
     * input:       input对象
     * output:      SONETTE_OK 或全部通道都失败的错误码
     ***********************************************************/
-    int u8sHAL_Device_SelectFastestCapture(SonetteInput* input)
+    int32_t s32sHAL_Device_SelectFastestCapture(SonetteInput* input)
     {
-        int best_method = 0;
-        int best_cost = 0;
-        for (const int method : { 1, 2, 3 })
+        int32_t best_method = 0;
+        int32_t best_cost = 0;
+        for (const int32_t method : { 1, 2, 3 })
         {
-            int cost = 0;
-            if (u8sHAL_Device_CaptureOnce(input, method, &cost) != SONETTE_OK)
+            int32_t cost = 0;
+            if (s32sHAL_Device_CaptureOnce(input, method, &cost) != SONETTE_OK)
             {
                 continue;
             }
@@ -653,7 +653,7 @@ namespace
 
         if (best_method == 0)
         {
-            return u8sHAL_Internal_Fail(input, SONETTE_ERR_IO, "所有截图通道都不可用");
+            return s32sHAL_Internal_Fail(input, SONETTE_ERR_IO, "所有截图通道都不可用");
         }
 
         input->active_method = best_method;
@@ -662,19 +662,19 @@ namespace
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Device_ScreencapFrame(SonetteInput* input, unsigned char* out_bgr,
-    *                                           int capacity, int* out_width, int* out_height)
+    * Function:    s32sHAL_Device_ScreencapFrame(SonetteInput* input, uint8_t* out_bgr,
+    *                                           int32_t capacity, int32_t* out_width, int32_t* out_height)
     * comment:     选路 → 截一帧 → 按需拷贝给调用方
     * input:       input对象, out_bgr输出缓冲(可为 NULL), capacity字节容量, 尺寸出参
     * output:      SONETTE_OK / SONETTE_ERR_BUFFER(容量不足) / 其它错误码
     ***********************************************************/
-    int u8sHAL_Device_ScreencapFrame(
-        SonetteInput* input, unsigned char* out_bgr, int capacity, int* out_width, int* out_height)
+    int32_t s32sHAL_Device_ScreencapFrame(
+        SonetteInput* input, uint8_t* out_bgr, int32_t capacity, int32_t* out_width, int32_t* out_height)
     {
         /* Auto 只在第一次截图时测速选路; 选完就固定下来 */
         if (input->capture_method == SONETTE_CAPTURE_AUTO && !input->capture_resolved)
         {
-            const int select_code = u8sHAL_Device_SelectFastestCapture(input);
+            const int32_t select_code = s32sHAL_Device_SelectFastestCapture(input);
             if (select_code != SONETTE_OK)
             {
                 return select_code;
@@ -688,8 +688,8 @@ namespace
 
         /* 注意: 必须用选中的通道重新截一帧。测速过程会把 frame_buffer 留在最后一个
          * 被测通道的画面上, 直接拿来用会出现"选中 PNG 却返回 RAW 尺寸"的错位。 */
-        int cost = 0;
-        const int code = u8sHAL_Device_CaptureOnce(input, input->active_method, &cost);
+        int32_t cost = 0;
+        const int32_t code = s32sHAL_Device_CaptureOnce(input, input->active_method, &cost);
         if (code != SONETTE_OK)
         {
             return code;
@@ -714,12 +714,12 @@ namespace
             *out_height = input->frame_height;
         }
 
-        const int needed = input->frame_width * input->frame_height * 3;
+        const int32_t needed = input->frame_width * input->frame_height * 3;
         if (out_bgr != nullptr)
         {
             if (capacity < needed)
             {
-                return u8sHAL_Internal_Fail(
+                return s32sHAL_Internal_Fail(
                     input, SONETTE_ERR_BUFFER,
                     "缓冲区不足: 需要 " + std::to_string(needed) + " 字节, 实际 " +
                         std::to_string(capacity));
@@ -732,14 +732,14 @@ namespace
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Device_IsAppForeground(SonetteInput* input, const char* package)
+    * Function:    s32sHAL_Device_IsAppForeground(SonetteInput* input, const char* package)
     * comment:     解析 dumpsys window 的 mCurrentFocus, 判断目标包名是否在前台
     * input:       input对象, package包名
     * output:      1 在前台 / 0 不在前台 / 负数为错误码
     * note:        不用 `dumpsys | grep` —— 管道经 adb 两层引号传递会被远端 shell 误解析;
     *              直接取整段 dumpsys 在本地按行找, 只跑一次(登录前判定), 开销可接受
     ***********************************************************/
-    int u8sHAL_Device_IsAppForeground(SonetteInput* input, const char* package)
+    int32_t s32sHAL_Device_IsAppForeground(SonetteInput* input, const char* package)
     {
         if (package == nullptr || *package == '\0')
         {
@@ -748,13 +748,13 @@ namespace
 
         std::string output;
         std::string error;
-        const int exit_code = u8sHAL_Device_RunCapture(
+        const int32_t exit_code = s32sHAL_Device_RunCapture(
             strsHAL_Device_BuildAdbCommand(input->adb_exe, input->serial, L"shell dumpsys window"),
             const_ForegroundTimeoutMs, &output, &error);
 
         if (exit_code < 0)
         {
-            return u8sHAL_Internal_Fail(
+            return s32sHAL_Internal_Fail(
                 input, exit_code == SONETTE_ERR_TIMEOUT ? SONETTE_ERR_TIMEOUT : SONETTE_ERR_IO,
                 "dumpsys window 执行失败: " + error);
         }
@@ -775,14 +775,14 @@ namespace
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Device_IsAppRunning(SonetteInput* input, const char* package)
+    * Function:    s32sHAL_Device_IsAppRunning(SonetteInput* input, const char* package)
     * comment:     用 pidof 判断进程是否在跑
     * input:       input对象, package包名
     * output:      1 在运行 / 0 没运行 / 负数为错误码
     * note:        pidof 找不到进程时退出码是 1, 这属于"没运行"而不是错误;
     *              刻意不用 `dumpsys | grep` —— 经 adb 两层引号传递后管道会被远端 shell 误解析
     ***********************************************************/
-    int u8sHAL_Device_IsAppRunning(SonetteInput* input, const char* package)
+    int32_t s32sHAL_Device_IsAppRunning(SonetteInput* input, const char* package)
     {
         if (package == nullptr || *package == '\0')
         {
@@ -792,13 +792,13 @@ namespace
         const std::wstring args = L"shell pidof " + strsHAL_Device_Utf8ToWide(package);
         std::string output;
         std::string error;
-        const int exit_code = u8sHAL_Device_RunCapture(
+        const int32_t exit_code = s32sHAL_Device_RunCapture(
             strsHAL_Device_BuildAdbCommand(input->adb_exe, input->serial, args), const_QueryTimeoutMs,
             &output, &error);
 
         if (exit_code < 0)
         {
-            return u8sHAL_Internal_Fail(
+            return s32sHAL_Internal_Fail(
                 input, exit_code == SONETTE_ERR_TIMEOUT ? SONETTE_ERR_TIMEOUT : SONETTE_ERR_IO,
                 "pidof 执行失败: " + error);
         }
@@ -812,11 +812,12 @@ namespace
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Device_LaunchApp(SonetteInput* input, const char* package)
+    * Function:    s32sHAL_Device_LaunchApp(SonetteInput* input, const char* package)
     * comment:     monkey -p <pkg> -c android.intent.category.LAUNCHER 1 拉起应用
     * input:       input对象, package包名
     * output:      SONETTE_OK 或错误码
-    ***********************************************************/    int u8sHAL_Device_LaunchApp(SonetteInput* input, const char* package)
+    ***********************************************************/
+    int32_t s32sHAL_Device_LaunchApp(SonetteInput* input, const char* package)
     {
         if (package == nullptr || *package == '\0')
         {
@@ -827,19 +828,19 @@ namespace
                                   L" -c android.intent.category.LAUNCHER 1";
         std::string output;
         std::string error;
-        const int exit_code = u8sHAL_Device_RunCapture(
+        const int32_t exit_code = s32sHAL_Device_RunCapture(
             strsHAL_Device_BuildAdbCommand(input->adb_exe, input->serial, args), const_AppTimeoutMs,
             &output, &error);
 
         if (exit_code < 0)
         {
-            return u8sHAL_Internal_Fail(
+            return s32sHAL_Internal_Fail(
                 input, exit_code == SONETTE_ERR_TIMEOUT ? SONETTE_ERR_TIMEOUT : SONETTE_ERR_IO,
                 "拉起应用失败: " + error);
         }
         if (exit_code != 0)
         {
-            return u8sHAL_Internal_Fail(
+            return s32sHAL_Internal_Fail(
                 input, SONETTE_ERR_IO, "monkey 返回 " + std::to_string(exit_code) + ": " + output);
         }
 
@@ -985,7 +986,7 @@ struct SonetteInput::Shell
     }
 
     // 单句柄串行执行。即使设备没有换行输出，也让回执独占一行。
-    int Execute(const std::string& command, int duration_ms, std::string& reason)
+    int32_t Execute(const std::string& command, int32_t duration_ms, std::string& reason)
     {
         const auto marker = "SONETTE_" + std::to_string(++sequence) + ":";
         const auto deadline = ::GetTickCount64() + const_QueryTimeoutMs + duration_ms;
@@ -1092,23 +1093,23 @@ struct SonetteInput::Shell
 namespace sonette::internal
 {
     /***********************************************************
-    * Function:    u8sHAL_Internal_Fail(SonetteInput* input, int code, const std::string& message)
+    * Function:    s32sHAL_Internal_Fail(SonetteInput* input, int32_t code, const std::string& message)
     * comment:     记录错误并返回错误码
     * input:       input指针对象, 状态码, 描述
     * output:      传入的状态码
     ***********************************************************/
-    int u8sHAL_Internal_Fail(SonetteInput* input, int code, const std::string& message)
+    int32_t s32sHAL_Internal_Fail(SonetteInput* input, int32_t code, const std::string& message)
     {
         return input->u8sHAL_Device_SetError(code, message);
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Internal_Send(SonetteInput* input, const std::string& command, int duration_ms)
+    * Function:    s32sHAL_Internal_Send(SonetteInput* input, const std::string& command, int32_t duration_ms)
     * comment:     节流 → 发送前检查连接 → 等待设备回执
     * input:       input指针对象, 命令文本(不含换行), 操作预计时长
     * output:      SONETTE_OK / SONETTE_ERR_IO / SONETTE_ERR_TIMEOUT
     ***********************************************************/
-    int u8sHAL_Internal_Send(SonetteInput* input, const std::string& command, int duration_ms)
+    int32_t s32sHAL_Internal_Send(SonetteInput* input, const std::string& command, int32_t duration_ms)
     {
         /* 节流: 两次动作之间的最小间隔 */
         if (input->min_interval_ms > 0 && input->has_last_action)
@@ -1124,14 +1125,14 @@ namespace sonette::internal
         std::string reason;
         if (!input->shell->bsHAL_Shell_IsAlive() &&
             !input->shell->bsHAL_Shell_Start(input->adb_exe, input->serial, &reason))
-            return u8sHAL_Internal_Fail(input, SONETTE_ERR_IO, "adb shell 重连失败: " + reason);
+            return s32sHAL_Internal_Fail(input, SONETTE_ERR_IO, "adb shell 重连失败: " + reason);
 
-        const int status = input->shell->Execute(command, duration_ms, reason);
+        const int32_t status = input->shell->Execute(command, duration_ms, reason);
         if (status != SONETTE_OK)
         {
             // 已提交的动作可能实际完成。关闭旧通道，下一次调用再重连，禁止自动重复点击。
             input->shell->vsHAL_Shell_Stop();
-            return u8sHAL_Internal_Fail(input, status, reason);
+            return s32sHAL_Internal_Fail(input, status, reason);
         }
         input->last_action = std::chrono::steady_clock::now();
         input->has_last_action = true;
@@ -1140,12 +1141,12 @@ namespace sonette::internal
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Internal_ClampAxis(int value, int limit)
+    * Function:    s32sHAL_Internal_ClampAxis(int32_t value, int32_t limit)
     * comment:     坐标收敛到 [0, limit-1]
     * input:       坐标值, 上限(宽或高)
     * output:      收敛后的坐标
     ***********************************************************/
-    int u8sHAL_Internal_ClampAxis(int value, int limit)
+    int32_t s32sHAL_Internal_ClampAxis(int32_t value, int32_t limit)
     {
         if (limit <= 0)
         {
@@ -1159,42 +1160,42 @@ namespace sonette::internal
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Internal_ScaleAxis(int value, int from, int to)
+    * Function:    s32sHAL_Internal_ScaleAxis(int32_t value, int32_t from, int32_t to)
     * comment:     单轴坐标换算
     * input:       坐标值, 源尺寸, 目标尺寸
     * output:      换算后的坐标
     ***********************************************************/
-    int u8sHAL_Internal_ScaleAxis(int value, int from, int to)
+    int32_t s32sHAL_Internal_ScaleAxis(int32_t value, int32_t from, int32_t to)
     {
         if (from <= 0 || to <= 0)
         {
             return value;
         }
-        return static_cast<int>(std::llround(
+        return static_cast<int32_t>(std::llround(
             static_cast<double>(value) * static_cast<double>(to) / static_cast<double>(from)));
     }
 
     /***********************************************************
-    * Function:    vsHAL_Internal_RefToDevice(const SonetteInput* input, int ref_x, int ref_y,
-    *                            int* device_x, int* device_y)
+    * Function:    vsHAL_Internal_RefToDevice(const SonetteInput* input, int32_t ref_x, int32_t ref_y,
+    *                            int32_t* device_x, int32_t* device_y)
     * comment:     参考坐标 → 设备像素(双轴)
     * input:       input指针对象, 参考坐标
     * output:      通过出参返回设备像素
     ***********************************************************/
-    void vsHAL_Internal_RefToDevice(const SonetteInput* input, int ref_x, int ref_y, int* device_x, int* device_y)
+    void vsHAL_Internal_RefToDevice(const SonetteInput* input, int32_t ref_x, int32_t ref_y, int32_t* device_x, int32_t* device_y)
     {
-        *device_x = u8sHAL_Internal_ScaleAxis(ref_x, input->reference_width, input->device_width);
-        *device_y = u8sHAL_Internal_ScaleAxis(ref_y, input->reference_height, input->device_height);
+        *device_x = s32sHAL_Internal_ScaleAxis(ref_x, input->reference_width, input->device_width);
+        *device_y = s32sHAL_Internal_ScaleAxis(ref_y, input->reference_height, input->device_height);
     }
 
     /***********************************************************
-    * Function:    vsHAL_Internal_PickInBox(SonetteInput* input, int x1, int y1, int x2, int y2,
-    *                          int* out_x, int* out_y)
+    * Function:    vsHAL_Internal_PickInBox(SonetteInput* input, int32_t x1, int32_t y1, int32_t x2, int32_t y2,
+    *                          int32_t* out_x, int32_t* out_y)
     * comment:     在框内取中心 60% 的随机点(与 Sonette random_point_in_box 一致)
     * input:       input指针对象, 框的四边
     * output:      通过出参返回随机点
     ***********************************************************/
-    void vsHAL_Internal_PickInBox(SonetteInput* input, int x1, int y1, int x2, int y2, int* out_x, int* out_y)
+    void vsHAL_Internal_PickInBox(SonetteInput* input, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t* out_x, int32_t* out_y)
     {
         if (x2 < x1)
         {
@@ -1225,45 +1226,43 @@ namespace sonette::internal
 
         std::uniform_real_distribution<double> distribution_x(low_x, high_x);
         std::uniform_real_distribution<double> distribution_y(low_y, high_y);
-        *out_x = static_cast<int>(std::lround(distribution_x(input->rng)));
-        *out_y = static_cast<int>(std::lround(distribution_y(input->rng)));
+        *out_x = static_cast<int32_t>(std::lround(distribution_x(input->rng)));
+        *out_y = static_cast<int32_t>(std::lround(distribution_y(input->rng)));
     }
 
     /***********************************************************
-    * Function:    vsHAL_Internal_JitterPoint(SonetteInput* input, int* x, int* y)
+    * Function:    vsHAL_Internal_JitterPoint(SonetteInput* input, int32_t* x, int32_t* y)
     * comment:     叠加 ±jitter 抖动(关闭拟人化时不动)
     * input:       input指针对象, 坐标指针
     * output:      原地修改坐标
     ***********************************************************/
-    void vsHAL_Internal_JitterPoint(SonetteInput* input, int* x, int* y)
+    void vsHAL_Internal_JitterPoint(SonetteInput* input, int32_t* x, int32_t* y)
     {
         if (!input->humanize || input->jitter <= 0)
         {
             return;
         }
-        std::uniform_int_distribution<int> distribution(-input->jitter, input->jitter);
+        std::uniform_int_distribution<int32_t> distribution(-input->jitter, input->jitter);
         *x += distribution(input->rng);
         *y += distribution(input->rng);
     }
 
     /***********************************************************
-    * Function:    vsHAL_Internal_SettlePoint(SonetteInput* input, int* x, int* y)
+    * Function:    vsHAL_Internal_SettlePoint(SonetteInput* input, int32_t* x, int32_t* y)
     * comment:     抖动 + 收敛到屏幕内, 一步完成
     * input:       input指针对象, 坐标指针
     * output:      原地修改坐标
     ***********************************************************/
-    void vsHAL_Internal_SettlePoint(SonetteInput* input, int* x, int* y)
+    void vsHAL_Internal_SettlePoint(SonetteInput* input, int32_t* x, int32_t* y)
     {
         vsHAL_Internal_JitterPoint(input, x, y);
-        *x = u8sHAL_Internal_ClampAxis(*x, input->device_width);
-        *y = u8sHAL_Internal_ClampAxis(*y, input->device_height);
+        *x = s32sHAL_Internal_ClampAxis(*x, input->device_width);
+        *y = s32sHAL_Internal_ClampAxis(*y, input->device_height);
     }
 }   /* namespace sonette::internal */
 
 
-/********************************************************************************/
 /********************************public interface********************************/
-/********************************************************************************/
 extern "C"
 {
     /***********************************************************
@@ -1278,12 +1277,12 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    SonetteHandle gHAL_Create_Controller(const char* serial, const char* adb_path)
+    * Function:    SonetteHandle pgHAL_Create_Controller(const char* serial, const char* adb_path)
     * comment:     创建控制器并连接设备: 定位 adb → 选设备 → 查分辨率 → 起常驻 shell
     * input:       serial序列号(空则自动选第一台), adb_path路径(空则自动探测)
     * output:      handle; 仅内存不足返回 NULL, 其它失败需查 last_status / last_error
     ***********************************************************/
-    SONETTE_API SonetteHandle gHAL_Create_Controller(const char* serial, const char* adb_path)
+    SONETTE_API SonetteHandle pgHAL_Create_Controller(const char* serial, const char* adb_path)
     {
         auto* input = new (std::nothrow) SonetteInput();
         if (input == nullptr)
@@ -1318,7 +1317,7 @@ extern "C"
             {
                 std::string connect_output;
                 std::string connect_error;
-                u8sHAL_Device_RunCapture(
+                s32sHAL_Device_RunCapture(
                     strsHAL_Device_BuildAdbCommand(
                         input->adb_exe, "", L"connect " + strsHAL_Device_Utf8ToWide(serial_arg)),
                     const_QueryTimeoutMs, &connect_output, &connect_error);
@@ -1326,7 +1325,7 @@ extern "C"
 
             std::string output;
             std::string error;
-            int code = u8sHAL_Device_RunCapture(
+            int32_t code = s32sHAL_Device_RunCapture(
                 strsHAL_Device_BuildAdbCommand(input->adb_exe, "", L"devices"), const_QueryTimeoutMs,
                 &output, &error);
             if (code < 0)
@@ -1352,7 +1351,7 @@ extern "C"
                 {
                     std::string connect_output;
                     std::string connect_error;
-                    u8sHAL_Device_RunCapture(
+                    s32sHAL_Device_RunCapture(
                         strsHAL_Device_BuildAdbCommand(input->adb_exe, "", candidate),
                         const_QueryTimeoutMs, &connect_output, &connect_error);
                     if (connect_output.find("connected") != std::string::npos)
@@ -1362,7 +1361,7 @@ extern "C"
                 }
                 output.clear();
                 error.clear();
-                code = u8sHAL_Device_RunCapture(
+                code = s32sHAL_Device_RunCapture(
                     strsHAL_Device_BuildAdbCommand(input->adb_exe, "", L"devices"),
                     const_QueryTimeoutMs, &output, &error);
                 devices = strsHAL_Device_ParseDevices(output);
@@ -1400,7 +1399,7 @@ extern "C"
         {
             std::string output;
             std::string error;
-            const int code = u8sHAL_Device_RunCapture(
+            const int32_t code = s32sHAL_Device_RunCapture(
                 strsHAL_Device_BuildAdbCommand(input->adb_exe, input->serial, L"shell wm size"), const_QueryTimeoutMs,
                 &output, &error);
             if (code < 0)
@@ -1409,12 +1408,12 @@ extern "C"
                 input->error = "查询设备分辨率失败: " + error;
                 return input;
             }
-            int width = 0;
-            int height = 0;
+            int32_t width = 0;
+            int32_t height = 0;
             if (!bsHAL_Device_ParseWmSize(output, &width, &height))
             {
                 input->status = SONETTE_ERR_IO;
-                input->error = "无法解析 wm size 输出, 请用 u8gHAL_Device_SetSize() 手动指定";
+                input->error = "无法解析 wm size 输出, 请用 s32gHAL_Device_SetSize() 手动指定";
                 return input;
             }
             input->device_width = width;
@@ -1434,12 +1433,12 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    void vHAL_Destroy_Controller(SonetteHandle handle)
+    * Function:    void vgHAL_Destroy_Controller(SonetteHandle handle)
     * comment:     释放控制器: 先优雅关闭常驻 shell, 保证已下发的动作落库
     * input:       handle句柄
     * output:      无
     ***********************************************************/
-    SONETTE_API void vHAL_Destroy_Controller(SonetteHandle handle)
+    SONETTE_API void vgHAL_Destroy_Controller(SonetteHandle handle)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         if (input == nullptr)
@@ -1461,12 +1460,12 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    int u8gHAL_Device_GetLastStatus(SonetteHandle handle)
+    * Function:    int32_t s32gHAL_Device_GetLastStatus(SonetteHandle handle)
     * comment:     取最近一次操作的状态码
     * input:       handle句柄
     * output:      SonetteStatus(负数表示失败)
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_GetLastStatus(SonetteHandle handle)
+    SONETTE_API int32_t s32gHAL_Device_GetLastStatus(SonetteHandle handle)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         return input != nullptr ? input->status : SONETTE_ERR_INVALID_ARG;
@@ -1497,56 +1496,56 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    int u8gHAL_Device_GetWidth(SonetteHandle handle)
+    * Function:    int32_t s32gHAL_Device_GetWidth(SonetteHandle handle)
     * comment:     取设备宽度(来自 adb shell wm size)
     * input:       handle句柄
     * output:      像素宽度
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_GetWidth(SonetteHandle handle)
+    SONETTE_API int32_t s32gHAL_Device_GetWidth(SonetteHandle handle)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         return input != nullptr ? input->device_width : 0;
     }
 
     /***********************************************************
-    * Function:    int u8gHAL_Device_GetHeight(SonetteHandle handle)
+    * Function:    int32_t s32gHAL_Device_GetHeight(SonetteHandle handle)
     * comment:     取设备高度(来自 adb shell wm size)
     * input:       handle句柄
     * output:      像素高度
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_GetHeight(SonetteHandle handle)
+    SONETTE_API int32_t s32gHAL_Device_GetHeight(SonetteHandle handle)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         return input != nullptr ? input->device_height : 0;
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Device_Screencap(SonetteHandle handle, unsigned char* out_bgr,
-    *                                      int capacity, int* out_width, int* out_height)
+    * Function:    s32gHAL_Device_Screencap(SonetteHandle handle, uint8_t* out_bgr,
+    *                                      int32_t capacity, int32_t* out_width, int32_t* out_height)
     * comment:     截取一帧并解码成 24bpp BGR(行紧密排列, stride = width * 3)
     * input:       handle句柄, out_bgr输出缓冲(传NULL只取尺寸), capacity字节容量,
     *              out_width/out_height尺寸出参(可为NULL)
     * output:      SONETTE_OK / SONETTE_ERR_BUFFER(容量不足, 尺寸已写入) / 其它错误
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_Screencap(
+    SONETTE_API int32_t s32gHAL_Device_Screencap(
         SonetteHandle handle,
-        unsigned char* out_bgr,
-        int capacity,
-        int* out_width,
-        int* out_height)
+        uint8_t* out_bgr,
+        int32_t capacity,
+        int32_t* out_width,
+        int32_t* out_height)
     {
         return sonette::internal::u8sHAL_Internal_WithReady(handle, [=](SonetteInput* input) {
-            return u8sHAL_Device_ScreencapFrame(input, out_bgr, capacity, out_width, out_height);
+            return s32sHAL_Device_ScreencapFrame(input, out_bgr, capacity, out_width, out_height);
         });
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Device_SetScreencapMethod(SonetteHandle handle, int method)
+    * Function:    s32gHAL_Device_SetScreencapMethod(SonetteHandle handle, int32_t method)
     * comment:     指定截图通道; AUTO 表示下次截图时实测选最快
     * input:       handle句柄, method见 SonetteCaptureMethod
     * output:      SONETTE_OK / SONETTE_ERR_INVALID_ARG
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_SetScreencapMethod(SonetteHandle handle, int method)
+    SONETTE_API int32_t s32gHAL_Device_SetScreencapMethod(SonetteHandle handle, int32_t method)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         if (input == nullptr || method < SONETTE_CAPTURE_AUTO || method > SONETTE_CAPTURE_NEMU)
@@ -1565,77 +1564,77 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Device_GetScreencapMethod(SonetteHandle handle)
+    * Function:    s32gHAL_Device_GetScreencapMethod(SonetteHandle handle)
     * comment:     当前实际使用的截图通道
     * input:       handle句柄
     * output:      SonetteCaptureMethod
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_GetScreencapMethod(SonetteHandle handle)
+    SONETTE_API int32_t s32gHAL_Device_GetScreencapMethod(SonetteHandle handle)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         return input != nullptr ? input->active_method : SONETTE_ERR_INVALID_ARG;
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Device_GetScreencapCost(SonetteHandle handle)
+    * Function:    s32gHAL_Device_GetScreencapCost(SonetteHandle handle)
     * comment:     上次截图耗时(毫秒), 供上层做截图节流
     * input:       handle句柄
     * output:      毫秒
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_GetScreencapCost(SonetteHandle handle)
+    SONETTE_API int32_t s32gHAL_Device_GetScreencapCost(SonetteHandle handle)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         return input != nullptr ? input->capture_cost_ms : 0;
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Device_IsAppRunning(SonetteHandle handle, const char* package)
+    * Function:    s32gHAL_Device_IsAppRunning(SonetteHandle handle, const char* package)
     * comment:     判断指定包名的进程是否在跑
     * input:       handle句柄, package包名
     * output:      1 在运行 / 0 没运行 / 负数为错误码
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_IsAppRunning(SonetteHandle handle, const char* package)
+    SONETTE_API int32_t s32gHAL_Device_IsAppRunning(SonetteHandle handle, const char* package)
     {
         return sonette::internal::u8sHAL_Internal_WithReady(handle, [=](SonetteInput* input) {
-            return u8sHAL_Device_IsAppRunning(input, package);
+            return s32sHAL_Device_IsAppRunning(input, package);
         });
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Device_IsAppForeground(SonetteHandle handle, const char* package)
+    * Function:    s32gHAL_Device_IsAppForeground(SonetteHandle handle, const char* package)
     * comment:     判断目标包名是否在前台(取 mCurrentFocus 行)
     * input:       handle句柄, package包名
     * output:      1 在前台 / 0 不在前台 / 负数为错误码
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_IsAppForeground(SonetteHandle handle, const char* package)
+    SONETTE_API int32_t s32gHAL_Device_IsAppForeground(SonetteHandle handle, const char* package)
     {
         return sonette::internal::u8sHAL_Internal_WithReady(handle, [=](SonetteInput* input) {
-            return u8sHAL_Device_IsAppForeground(input, package);
+            return s32sHAL_Device_IsAppForeground(input, package);
         });
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Device_LaunchApp(SonetteHandle handle, const char* package)
+    * Function:    s32gHAL_Device_LaunchApp(SonetteHandle handle, const char* package)
     * comment:     拉起应用(monkey LAUNCHER); 已在运行时相当于切到前台
     * input:       handle句柄, package包名
     * output:      SONETTE_OK / SONETTE_ERR_IO / SONETTE_ERR_INVALID_ARG
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_LaunchApp(SonetteHandle handle, const char* package)
+    SONETTE_API int32_t s32gHAL_Device_LaunchApp(SonetteHandle handle, const char* package)
     {
         return sonette::internal::u8sHAL_Internal_WithReady(handle, [=](SonetteInput* input) {
-            return u8sHAL_Device_LaunchApp(input, package);
+            return s32sHAL_Device_LaunchApp(input, package);
         });
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Device_SetSize(SonetteHandle handle, int width, int height)
+    * Function:    s32gHAL_Device_SetSize(SonetteHandle handle, int32_t width, int32_t height)
     * comment:     覆盖设备分辨率(默认自动探测)
     * input:       handle句柄, width/height像素尺寸
     * output:      SONETTE_OK / SONETTE_ERR_INVALID_ARG
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_SetSize(
+    SONETTE_API int32_t s32gHAL_Device_SetSize(
         SonetteHandle handle,
-        int width, int height)
+        int32_t width, int32_t height)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         if (input == nullptr || width <= 0 || height <= 0)
@@ -1650,14 +1649,14 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Device_SetReference(SonetteHandle handle, int width, int height)
+    * Function:    s32gHAL_Device_SetReference(SonetteHandle handle, int32_t width, int32_t height)
     * comment:     设置参考坐标系, 影响所有 _ref 接口
     * input:       handle句柄, width/height参考分辨率
     * output:      SONETTE_OK / SONETTE_ERR_INVALID_ARG
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_SetReference(
+    SONETTE_API int32_t s32gHAL_Device_SetReference(
         SonetteHandle handle,
-        int width, int height)
+        int32_t width, int32_t height)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         if (input == nullptr || width <= 0 || height <= 0)
@@ -1672,14 +1671,14 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    u8gHAL_Device_SetHumanize(SonetteHandle handle, int enable, int jitter_px)
+    * Function:    s32gHAL_Device_SetHumanize(SonetteHandle handle, int32_t enable, int32_t jitter_px)
     * comment:     设置拟人化开关与抖动半径
     * input:       handle句柄, enable(0关闭), jitter_px抖动半径
     * output:      SONETTE_OK / SONETTE_ERR_INVALID_ARG
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_SetHumanize(
+    SONETTE_API int32_t s32gHAL_Device_SetHumanize(
         SonetteHandle handle,
-        int enable, int jitter_px)
+        int32_t enable, int32_t jitter_px)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         if (input == nullptr || jitter_px < 0)
@@ -1694,12 +1693,12 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    int u8gHAL_Device_SetMinInterval(SonetteHandle handle, int milliseconds)
+    * Function:    int32_t s32gHAL_Device_SetMinInterval(SonetteHandle handle, int32_t milliseconds)
     * comment:     设置两次动作之间的最小间隔
     * input:       handle句柄, milliseconds毫秒(0表示不限制)
     * output:      SONETTE_OK / SONETTE_ERR_INVALID_ARG
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_SetMinInterval(SonetteHandle handle, int milliseconds)
+    SONETTE_API int32_t s32gHAL_Device_SetMinInterval(SonetteHandle handle, int32_t milliseconds)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         if (input == nullptr || milliseconds < 0)
@@ -1713,12 +1712,12 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    int u8gHAL_Device_SetSwipeMinDistance(SonetteHandle handle, int pixels)
+    * Function:    int32_t s32gHAL_Device_SetSwipeMinDistance(SonetteHandle handle, int32_t pixels)
     * comment:     设置滑动端点距离下限, 小于该值不下发
     * input:       handle句柄, pixels像素
     * output:      SONETTE_OK / SONETTE_ERR_INVALID_ARG
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_SetSwipeMinDistance(SonetteHandle handle, int pixels)
+    SONETTE_API int32_t s32gHAL_Device_SetSwipeMinDistance(SonetteHandle handle, int32_t pixels)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         if (input == nullptr || pixels < 0)
@@ -1732,12 +1731,12 @@ extern "C"
     }
 
     /***********************************************************
-    * Function:    int u8gHAL_Device_SetSwipeDurationScale(SonetteHandle handle, double scale)
+    * Function:    int32_t s32gHAL_Device_SetSwipeDurationScale(SonetteHandle handle, double scale)
     * comment:     设置滑动时长倍率(默认 2.5, adb 的 input swipe 需要放慢才生效)
     * input:       handle句柄, scale倍率(0, 100]
     * output:      SONETTE_OK / SONETTE_ERR_INVALID_ARG
     ***********************************************************/
-    SONETTE_API int u8gHAL_Device_SetSwipeDurationScale(SonetteHandle handle, double scale)
+    SONETTE_API int32_t s32gHAL_Device_SetSwipeDurationScale(SonetteHandle handle, double scale)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         if (input == nullptr || !(scale > 0.0) || scale > 100.0)

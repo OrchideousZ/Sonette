@@ -95,18 +95,18 @@ class _Library:
 
         dll.strgHAL_Device_GetSonetteVersion.restype = ctypes.c_char_p
 
-        dll.gHAL_Create_Controller.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
-        dll.gHAL_Create_Controller.restype = handle
-        dll.vHAL_Destroy_Controller.argtypes = [handle]
+        dll.pgHAL_Create_Controller.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+        dll.pgHAL_Create_Controller.restype = handle
+        dll.vgHAL_Destroy_Controller.argtypes = [handle]
 
         for name in ("strgHAL_Device_GetLastError", "strgHAL_Device_GetSerial"):
             getattr(dll, name).argtypes = [handle]
             getattr(dll, name).restype = ctypes.c_char_p
 
         for name in (
-            "u8gHAL_Device_GetLastStatus",
-            "u8gHAL_Device_GetWidth",
-            "u8gHAL_Device_GetHeight",
+            "s32gHAL_Device_GetLastStatus",
+            "s32gHAL_Device_GetWidth",
+            "s32gHAL_Device_GetHeight",
         ):
             getattr(dll, name).argtypes = [handle]
             getattr(dll, name).restype = ctypes.c_int
@@ -114,17 +114,17 @@ class _Library:
         # 按"除 handle 外的 int 参数个数"分组, 与 interface.h 的签名逐一对齐。
         # 签名写错的代价是 ctypes 在调用时抛 "takes N arguments", 所以这里必须精确。
         int_arity: dict[int, tuple[str, ...]] = {
-            1: ("u8gHAL_Device_SetMinInterval", "u8gHAL_Device_SetSwipeMinDistance"),
+            1: ("s32gHAL_Device_SetMinInterval", "s32gHAL_Device_SetSwipeMinDistance"),
             2: (
-                "u8gHAL_Device_SetSize",
-                "u8gHAL_Device_SetReference",
-                "u8gHAL_Device_SetHumanize",
-                "u8gHAL_Click_TapPoint",
-                "u8gHAL_Click_TapPoint_Ref",
+                "s32gHAL_Device_SetSize",
+                "s32gHAL_Device_SetReference",
+                "s32gHAL_Device_SetHumanize",
+                "s32gHAL_Click_TapPoint",
+                "s32gHAL_Click_TapPoint_Ref",
             ),
-            3: ("u8gHAL_Click_LongPress", "u8gHAL_Click_LongPress_Ref"),
-            4: ("u8gHAL_Click_TapBox", "u8gHAL_Click_TapBox_Ref"),
-            5: ("u8gHAL_Swipe_Swipe", "u8gHAL_Swipe_Swipe_Ref", "u8gHAL_Swipe_SwipeVector"),
+            3: ("s32gHAL_Click_LongPress", "s32gHAL_Click_LongPress_Ref"),
+            4: ("s32gHAL_Click_TapBox", "s32gHAL_Click_TapBox_Ref"),
+            5: ("s32gHAL_Swipe_Swipe", "s32gHAL_Swipe_Swipe_Ref", "s32gHAL_Swipe_SwipeVector"),
         }
         for arity, names in int_arity.items():
             for name in names:
@@ -132,28 +132,28 @@ class _Library:
                 function.argtypes = [handle] + [ctypes.c_int] * arity
                 function.restype = ctypes.c_int
 
-        dll.u8gHAL_Device_SetSwipeDurationScale.argtypes = [handle, ctypes.c_double]
-        dll.u8gHAL_Device_SetSwipeDurationScale.restype = ctypes.c_int
+        dll.s32gHAL_Device_SetSwipeDurationScale.argtypes = [handle, ctypes.c_double]
+        dll.s32gHAL_Device_SetSwipeDurationScale.restype = ctypes.c_int
 
-        dll.u8gHAL_Device_Screencap.argtypes = [
+        dll.s32gHAL_Device_Screencap.argtypes = [
             handle,
             ctypes.c_void_p,
             ctypes.c_int,
             ctypes.POINTER(ctypes.c_int),
             ctypes.POINTER(ctypes.c_int),
         ]
-        dll.u8gHAL_Device_Screencap.restype = ctypes.c_int
+        dll.s32gHAL_Device_Screencap.restype = ctypes.c_int
 
-        dll.u8gHAL_Device_SetScreencapMethod.argtypes = [handle, ctypes.c_int]
-        dll.u8gHAL_Device_SetScreencapMethod.restype = ctypes.c_int
-        for name in ("u8gHAL_Device_GetScreencapMethod", "u8gHAL_Device_GetScreencapCost"):
+        dll.s32gHAL_Device_SetScreencapMethod.argtypes = [handle, ctypes.c_int]
+        dll.s32gHAL_Device_SetScreencapMethod.restype = ctypes.c_int
+        for name in ("s32gHAL_Device_GetScreencapMethod", "s32gHAL_Device_GetScreencapCost"):
             getattr(dll, name).argtypes = [handle]
             getattr(dll, name).restype = ctypes.c_int
 
         for name in (
-            "u8gHAL_Device_IsAppRunning",
-            "u8gHAL_Device_IsAppForeground",
-            "u8gHAL_Device_LaunchApp",
+            "s32gHAL_Device_IsAppRunning",
+            "s32gHAL_Device_IsAppForeground",
+            "s32gHAL_Device_LaunchApp",
         ):
             getattr(dll, name).argtypes = [handle, ctypes.c_char_p]
             getattr(dll, name).restype = ctypes.c_int
@@ -162,37 +162,37 @@ class _Library:
         image = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
         point = ctypes.POINTER(ctypes.c_int)
         score = ctypes.POINTER(ctypes.c_float)
-        dll.u8gHAL_Vision_MatchTemplate.argtypes = image * 2 + [point, point, score]
-        dll.u8gHAL_Vision_MatchTemplate.restype = ctypes.c_int
-        dll.u8gHAL_Vision_MatchColor.argtypes = image + [ctypes.c_uint, ctypes.c_int, score]
-        dll.u8gHAL_Vision_MatchColor.restype = ctypes.c_int
+        dll.s32gHAL_Match_MatchTemplate.argtypes = image * 2 + [point, point, score]
+        dll.s32gHAL_Match_MatchTemplate.restype = ctypes.c_int
+        dll.s32gHAL_Match_MatchColor.argtypes = image + [ctypes.c_uint, ctypes.c_int, score]
+        dll.s32gHAL_Match_MatchColor.restype = ctypes.c_int
 
     def _bind_vision(self) -> None:
         """视觉模块(SonetteVision 句柄独立于设备句柄)。"""
         dll = self.dll
         vision = ctypes.c_void_p
 
-        dll.gHAL_Create_Vision.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
-        dll.gHAL_Create_Vision.restype = vision
-        dll.vHAL_Destroy_Vision.argtypes = [vision]
+        dll.pgHAL_Create_Vision.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+        dll.pgHAL_Create_Vision.restype = vision
+        dll.vgHAL_Destroy_Vision.argtypes = [vision]
 
         for name in ("strgHAL_Vision_GetLastError", "strgHAL_Vision_GetLabel"):
             getattr(dll, name).argtypes = [vision, ctypes.c_int] if name.endswith("GetLabel") else [vision]
             getattr(dll, name).restype = ctypes.c_char_p
 
         for name in (
-            "u8gHAL_Vision_GetLastStatus",
-            "u8gHAL_Vision_GetInputWidth",
-            "u8gHAL_Vision_GetInputHeight",
-            "u8gHAL_Vision_GetLabelCount",
+            "s32gHAL_Vision_GetLastStatus",
+            "s32gHAL_Vision_GetInputWidth",
+            "s32gHAL_Vision_GetInputHeight",
+            "s32gHAL_Vision_GetLabelCount",
         ):
             getattr(dll, name).argtypes = [vision]
             getattr(dll, name).restype = ctypes.c_int
 
-        dll.u8gHAL_Vision_SetThreshold.argtypes = [vision, ctypes.c_float, ctypes.c_float]
-        dll.u8gHAL_Vision_SetThreshold.restype = ctypes.c_int
+        dll.s32gHAL_Vision_SetThreshold.argtypes = [vision, ctypes.c_float, ctypes.c_float]
+        dll.s32gHAL_Vision_SetThreshold.restype = ctypes.c_int
 
-        dll.u8gHAL_Vision_Detect.argtypes = [
+        dll.s32gHAL_Vision_Detect.argtypes = [
             vision,
             ctypes.c_void_p,
             ctypes.c_int,
@@ -201,7 +201,7 @@ class _Library:
             ctypes.c_int,
             ctypes.POINTER(ctypes.c_int),
         ]
-        dll.u8gHAL_Vision_Detect.restype = ctypes.c_int
+        dll.s32gHAL_Vision_Detect.restype = ctypes.c_int
 
 
 _LIBRARY_CACHE: dict[Path, _Library] = {}
@@ -238,7 +238,7 @@ class ImageMatcher:
 
     def template(self, image, template):
         x, y, score = ctypes.c_int(), ctypes.c_int(), ctypes.c_float()
-        code = self.dll.u8gHAL_Vision_MatchTemplate(
+        code = self.dll.s32gHAL_Match_MatchTemplate(
             *self._image(image), *self._image(template), ctypes.byref(x), ctypes.byref(y), ctypes.byref(score)
         )
         if code:
@@ -250,7 +250,7 @@ class ImageMatcher:
             raise ValueError("RGB 和容差必须为 0 到 255 的整数")
         r, g, b = rgb
         ratio = ctypes.c_float()
-        code = self.dll.u8gHAL_Vision_MatchColor(
+        code = self.dll.s32gHAL_Match_MatchColor(
             *self._image(image), (r << 16) | (g << 8) | b, tolerance, ctypes.byref(ratio)
         )
         if code:
@@ -277,11 +277,11 @@ class Control:
         dll_path: str | os.PathLike | None = None,
     ) -> None:
         self._lib = _library(_resolve_dll_path(dll_path))
-        self._handle = self._lib.dll.gHAL_Create_Controller(serial.encode("utf-8"), adb_path.encode("utf-8"))
+        self._handle = self._lib.dll.pgHAL_Create_Controller(serial.encode("utf-8"), adb_path.encode("utf-8"))
         if not self._handle:
-            raise HalError(SONETTE_ERR_STATE, "gHAL_Create_Controller 返回空句柄(内存不足?)", "create")
+            raise HalError(SONETTE_ERR_STATE, "pgHAL_Create_Controller 返回空句柄(内存不足?)", "create")
 
-        status = self._lib.dll.u8gHAL_Device_GetLastStatus(self._handle)
+        status = self._lib.dll.s32gHAL_Device_GetLastStatus(self._handle)
         if status != SONETTE_OK:
             message = self._last_error()
             self._destroy()
@@ -292,7 +292,7 @@ class Control:
     def _destroy(self) -> None:
         handle, self._handle = self._handle, None
         if handle:
-            self._lib.dll.vHAL_Destroy_Controller(handle)
+            self._lib.dll.vgHAL_Destroy_Controller(handle)
 
     def close(self) -> None:
         self._destroy()
@@ -342,11 +342,11 @@ class Control:
 
     @property
     def device_width(self) -> int:
-        return self._lib.dll.u8gHAL_Device_GetWidth(self._require_handle())
+        return self._lib.dll.s32gHAL_Device_GetWidth(self._require_handle())
 
     @property
     def device_height(self) -> int:
-        return self._lib.dll.u8gHAL_Device_GetHeight(self._require_handle())
+        return self._lib.dll.s32gHAL_Device_GetHeight(self._require_handle())
 
     @property
     def resolution(self) -> tuple[int, int]:
@@ -356,105 +356,105 @@ class Control:
 
     def set_humanize(self, enable: bool = True, jitter_px: int = 2) -> None:
         """拟人化: 动作点叠加 ±jitter_px 抖动。"""
-        self._call("u8gHAL_Device_SetHumanize", 1 if enable else 0, jitter_px)
+        self._call("s32gHAL_Device_SetHumanize", 1 if enable else 0, jitter_px)
 
     def set_reference(self, width: int = 1920, height: int = 1080) -> None:
         """参考坐标系, 影响所有 _ref 接口。"""
-        self._call("u8gHAL_Device_SetReference", width, height)
+        self._call("s32gHAL_Device_SetReference", width, height)
 
     def set_min_interval(self, milliseconds: int) -> None:
         """两次动作之间的最小间隔。"""
-        self._call("u8gHAL_Device_SetMinInterval", milliseconds)
+        self._call("s32gHAL_Device_SetMinInterval", milliseconds)
 
     def set_swipe_min_distance(self, pixels: int) -> None:
         """滑动端点距离下限, 小于该值不下发。"""
-        self._call("u8gHAL_Device_SetSwipeMinDistance", pixels)
+        self._call("s32gHAL_Device_SetSwipeMinDistance", pixels)
 
     def set_swipe_duration_scale(self, scale: float) -> None:
         """滑动时长倍率(默认 2.5, 因为 adb 的 input swipe 需要放慢)。"""
         self._require_handle()
         self._check(
-            self._lib.dll.u8gHAL_Device_SetSwipeDurationScale(self._handle, float(scale)),
-            "u8gHAL_Device_SetSwipeDurationScale",
+            self._lib.dll.s32gHAL_Device_SetSwipeDurationScale(self._handle, float(scale)),
+            "s32gHAL_Device_SetSwipeDurationScale",
         )
 
     # ── 点击 ────────────────────────────────────────────────────
 
     def tap(self, x: int, y: int) -> None:
         """点击设备像素坐标。"""
-        self._call("u8gHAL_Click_TapPoint", int(x), int(y))
+        self._call("s32gHAL_Click_TapPoint", int(x), int(y))
 
     def tap_box(self, x1: int, y1: int, x2: int, y2: int) -> None:
         """点击框内(中心 60% 随机点) —— 与 Sonette 的 Engine.click(box) 语义一致。"""
-        self._call("u8gHAL_Click_TapBox", int(x1), int(y1), int(x2), int(y2))
+        self._call("s32gHAL_Click_TapBox", int(x1), int(y1), int(x2), int(y2))
 
     def tap_ref(self, x: int, y: int) -> None:
         """点击参考坐标(1920x1080)。"""
-        self._call("u8gHAL_Click_TapPoint_Ref", int(x), int(y))
+        self._call("s32gHAL_Click_TapPoint_Ref", int(x), int(y))
 
     def tap_box_ref(self, x1: int, y1: int, x2: int, y2: int) -> None:
         """点击参考坐标下的框。"""
-        self._call("u8gHAL_Click_TapBox_Ref", int(x1), int(y1), int(x2), int(y2))
+        self._call("s32gHAL_Click_TapBox_Ref", int(x1), int(y1), int(x2), int(y2))
 
     # ── 长按 ────────────────────────────────────────────────────
 
     def long_press(self, x: int, y: int, duration_ms: int = 800) -> None:
-        self._call("u8gHAL_Click_LongPress", int(x), int(y), int(duration_ms))
+        self._call("s32gHAL_Click_LongPress", int(x), int(y), int(duration_ms))
 
     def long_press_ref(self, x: int, y: int, duration_ms: int = 800) -> None:
-        self._call("u8gHAL_Click_LongPress_Ref", int(x), int(y), int(duration_ms))
+        self._call("s32gHAL_Click_LongPress_Ref", int(x), int(y), int(duration_ms))
 
     # ── 滑动 ────────────────────────────────────────────────────
 
     def swipe(self, x1: int, y1: int, x2: int, y2: int, duration_ms: int = 300) -> None:
         """从 (x1,y1) 滑到 (x2,y2), 设备像素。"""
-        self._call("u8gHAL_Swipe_Swipe", int(x1), int(y1), int(x2), int(y2), int(duration_ms))
+        self._call("s32gHAL_Swipe_Swipe", int(x1), int(y1), int(x2), int(y2), int(duration_ms))
 
     def swipe_ref(self, x1: int, y1: int, x2: int, y2: int, duration_ms: int = 300) -> None:
         """参考坐标下的滑动。"""
-        self._call("u8gHAL_Swipe_Swipe_Ref", int(x1), int(y1), int(x2), int(y2), int(duration_ms))
+        self._call("s32gHAL_Swipe_Swipe_Ref", int(x1), int(y1), int(x2), int(y2), int(duration_ms))
 
     def swipe_vector(self, x: int, y: int, dx: int, dy: int, duration_ms: int = 300) -> None:
         """从 (x,y) 按向量 (dx,dy) 滑动, 常用于翻页/拖拽。"""
-        self._call("u8gHAL_Swipe_SwipeVector", int(x), int(y), int(dx), int(dy), int(duration_ms))
+        self._call("s32gHAL_Swipe_SwipeVector", int(x), int(y), int(dx), int(dy), int(duration_ms))
 
     # ── 应用启停 ────────────────────────────────────────────────
 
     def is_app_running(self, package: str) -> bool:
         """目标包名的进程是否在跑。"""
         handle = self._require_handle()
-        code = self._lib.dll.u8gHAL_Device_IsAppRunning(handle, package.encode("utf-8"))
+        code = self._lib.dll.s32gHAL_Device_IsAppRunning(handle, package.encode("utf-8"))
         if code < 0:
-            raise HalError(code, self._last_error(), "u8gHAL_Device_IsAppRunning")
+            raise HalError(code, self._last_error(), "s32gHAL_Device_IsAppRunning")
         return code == 1
 
     def is_app_foreground(self, package: str) -> bool:
         """目标包名是否在前台。"""
         handle = self._require_handle()
-        code = self._lib.dll.u8gHAL_Device_IsAppForeground(handle, package.encode("utf-8"))
+        code = self._lib.dll.s32gHAL_Device_IsAppForeground(handle, package.encode("utf-8"))
         if code < 0:
-            raise HalError(code, self._last_error(), "u8gHAL_Device_IsAppForeground")
+            raise HalError(code, self._last_error(), "s32gHAL_Device_IsAppForeground")
         return code == 1
 
     def launch_app(self, package: str) -> None:
         """拉起应用(已在运行时相当于切到前台)。"""
-        self._call("u8gHAL_Device_LaunchApp", package.encode("utf-8"))
+        self._call("s32gHAL_Device_LaunchApp", package.encode("utf-8"))
 
     # ── 截图 ────────────────────────────────────────────────────
 
     def set_screencap_method(self, method: int) -> None:
         """选择截图通道；CAPTURE_AUTO 表示下次截图时实测选最快。"""
-        self._call("u8gHAL_Device_SetScreencapMethod", int(method))
+        self._call("s32gHAL_Device_SetScreencapMethod", int(method))
 
     @property
     def screencap_method(self) -> int:
         """当前实际使用的截图通道。"""
-        return self._lib.dll.u8gHAL_Device_GetScreencapMethod(self._require_handle())
+        return self._lib.dll.s32gHAL_Device_GetScreencapMethod(self._require_handle())
 
     @property
     def screencap_cost_ms(self) -> int:
         """上次截图耗时(毫秒)。"""
-        return self._lib.dll.u8gHAL_Device_GetScreencapCost(self._require_handle())
+        return self._lib.dll.s32gHAL_Device_GetScreencapCost(self._require_handle())
 
     def screencap(self) -> tuple[bytes, int, int]:
         """截一帧, 返回 (BGR 原始字节, 宽, 高)。
@@ -464,7 +464,7 @@ class Control:
         SONETTE_ERR_BUFFER), 会按真实尺寸重试一次。
         """
         handle = self._require_handle()
-        function = self._lib.dll.u8gHAL_Device_Screencap
+        function = self._lib.dll.s32gHAL_Device_Screencap
 
         width = ctypes.c_int(self.device_width)
         height = ctypes.c_int(self.device_height)
@@ -484,6 +484,6 @@ class Control:
                 ctypes.byref(width),
                 ctypes.byref(height),
             )
-        self._check(code, "u8gHAL_Device_Screencap")
+        self._check(code, "s32gHAL_Device_Screencap")
         used = width.value * height.value * 3
         return buffer.raw[:used], width.value, height.value

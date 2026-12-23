@@ -125,15 +125,15 @@ struct SonetteVision
     std::vector<float> dequant_buffer;   /* INT8 输出反量化中转 */
     std::vector<std::string> labels;     /* 类别名, 从 labels 文件读入 */
 
-    int input_width = 320;      /* 模型输入尺寸, 从张量读取 */
-    int input_height = 320;
-    int input_channels = 3;
+    int32_t input_width = 320;      /* 模型输入尺寸, 从张量读取 */
+    int32_t input_height = 320;
+    int32_t input_channels = 3;
     bool input_int8 = false;
     float input_scale = 1.0f / 255.0f;
     int32_t input_zero = -128;
 
-    int output_rank = 0;
-    int output_dims[3]{};
+    int32_t output_rank = 0;
+    int32_t output_dims[3]{};
     size_t output_bytes = 0;
     bool output_int8 = false;
     float output_scale = 1.0f;
@@ -143,7 +143,7 @@ struct SonetteVision
     float iou_threshold = 0.45f;
 
     bool ready = false;
-    int status = SONETTE_OK;
+    int32_t status = SONETTE_OK;
     std::string error;
 
     std::mutex mutex;
@@ -154,7 +154,7 @@ struct SonetteVision
         error.clear();
     }
 
-    int u8sHAL_Vision_SetError(int code, const std::string& message)
+    int32_t u8sHAL_Vision_SetError(int32_t code, const std::string& message)
     {
         status = code;
         error = message;
@@ -203,24 +203,24 @@ namespace sonette::internal
     * input:       vision对象, model_path模型路径
     * output:      SONETTE_OK 或错误码
     ***********************************************************/
-    int u8sHAL_Vision_InitModel(SonetteVision* vision, const char* model_path);
+    int32_t u8sHAL_Vision_InitModel(SonetteVision* vision, const char* model_path);
 
     /***********************************************************
-    * Function:    u8sHAL_Vision_Detect(SonetteVision* vision, const unsigned char* bgr,
-    *                                   int width, int height, float* out_boxes,
-    *                                   int max_boxes, int* out_count)
+    * Function:    u8sHAL_Vision_Detect(SonetteVision* vision, const uint8_t* bgr,
+    *                                   int32_t width, int32_t height, float* out_boxes,
+    *                                   int32_t max_boxes, int32_t* out_count)
     * comment:     预处理(缩放到模型输入) → 推理 → 解析 → NMS, 结果按 [x1,y1,x2,y2,conf,cls]
     * input:       vision对象, bgr原图, 宽高, 输出缓冲与容量
     * output:      SONETTE_OK 或错误码; 框数为 0 也是成功
     ***********************************************************/
-    int u8sHAL_Vision_Detect(
+    int32_t u8sHAL_Vision_Detect(
         SonetteVision* vision,
-        const unsigned char* bgr,
-        int width,
-        int height,
+        const uint8_t* bgr,
+        int32_t width,
+        int32_t height,
         float* out_boxes,
-        int max_boxes,
-        int* out_count);
+        int32_t max_boxes,
+        int32_t* out_count);
 
 } // namespace sonette::internal
 

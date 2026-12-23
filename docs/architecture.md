@@ -104,7 +104,7 @@ Sonette_Multi/
 | 坐标 | 分辨率换算在本层完成（`_ref` 接口），上层禁止乘比例 |
 | 错误 | 返回 `SonetteStatus` 负数；失败原因用 `strgHAL_Device_GetLastError()` 取中文描述 |
 | 线程 | 单 handle 内部串行；可跨线程调用 |
-| 生命周期 | `gHAL_Create_Controller()` 失败也返回 handle（错误靠 status 查），用完必须 `vHAL_Destroy_Controller()` |
+| 生命周期 | `pgHAL_Create_Controller()` 失败也返回 handle（错误靠 status 查），用完必须 `vgHAL_Destroy_Controller()` |
 | 命名 | 静态函数 `u8sHAL_<模块>_<动作>`；导出函数 `u8gHAL_<模块>_<动作>`；`_Ref` 后缀 = 参考坐标系版本 |
 | 模型 | INT8 量化。当前 best_int8.tflite 的外部输入输出为 Float32，HAL 按张量实际类型处理 INT8 或 Float32。输入 [1,H,W,3]，输出 [1,4+C,N] 时校验标签数 C，另兼容 [N,6] |
 | 截图通道 | 对齐 MAA：`AUTO` 首次截图时逐个实测选最快；`PNG`（`exec-out screencap -p`）、`RAW`（`exec-out screencap`，12 或 16 字节头 + 像素）、`NEMU`（MuMu 12 的 shell/adb.exe 同目录下使用 sdk/external_renderer_ipc.dll，按 .nemu 端口转发匹配实例，读取默认显示屏）。`GetScreencapMethod` 可查当前通道，`GetScreencapCost` 给出耗时 |

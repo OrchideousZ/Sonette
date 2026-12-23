@@ -11,6 +11,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <cstdint>
 
 #include <fcntl.h>
 #include <io.h>
@@ -80,19 +81,19 @@ namespace
 }   /* namespace */
 
 /***********************************************************
-* Function:    main(int argc, char** argv)
+* Function:    main(int32_t argc, char** argv)
 * comment:     假 adb 入口: 按子命令返回固定输出, 或进入常驻 shell 记录模式
 * input:       与真 adb 相同的命令行参数
 * output:      0
 ***********************************************************/
-int main(int argc, char** argv)
+int32_t main(int32_t argc, char** argv)
 {
     /* stdout 必须切二进制模式: 否则 PNG 里的 0x0A 会被翻成 0x0D0A, 直接毁掉图像。
      * (真 adb 本身就是二进制写出的, 这一步只是让替身不引入同样的坑) */
     _setmode(_fileno(stdout), _O_BINARY);
 
     std::string joined;
-    for (int i = 1; i < argc; ++i)
+    for (int32_t i = 1; i < argc; ++i)
     {
         joined += argv[i];
         joined += ' ';
@@ -154,26 +155,26 @@ int main(int argc, char** argv)
 
         /* 原始帧: 头 3 个 u32(width, height, format=1/RGBA_8888) + 像素。
          * 像素图案 R = x&0xFF, G = y&0xFF, B = 128, A = 255, 便于测试定位错误 */
-        const unsigned int raw_width = 1280;
-        const unsigned int raw_height = 720;
+        const uint32_t raw_width = 1280;
+        const uint32_t raw_height = 720;
         const size_t header = std::getenv("FAKE_RAW_16") ? 16 : 12;
-        std::vector<unsigned char> raw(header + static_cast<size_t>(raw_width) * raw_height * 4);
-        const auto put32 = [&raw](size_t offset, unsigned int value) {
-            raw[offset + 0] = static_cast<unsigned char>(value & 0xFF);
-            raw[offset + 1] = static_cast<unsigned char>((value >> 8) & 0xFF);
-            raw[offset + 2] = static_cast<unsigned char>((value >> 16) & 0xFF);
-            raw[offset + 3] = static_cast<unsigned char>((value >> 24) & 0xFF);
+        std::vector<uint8_t> raw(header + static_cast<size_t>(raw_width) * raw_height * 4);
+        const auto put32 = [&raw](size_t offset, uint32_t value) {
+            raw[offset + 0] = static_cast<uint8_t>(value & 0xFF);
+            raw[offset + 1] = static_cast<uint8_t>((value >> 8) & 0xFF);
+            raw[offset + 2] = static_cast<uint8_t>((value >> 16) & 0xFF);
+            raw[offset + 3] = static_cast<uint8_t>((value >> 24) & 0xFF);
         };
         put32(0, raw_width);
         put32(4, raw_height);
         put32(8, 1);
-        for (unsigned int y = 0; y < raw_height; ++y)
+        for (uint32_t y = 0; y < raw_height; ++y)
         {
-            for (unsigned int x = 0; x < raw_width; ++x)
+            for (uint32_t x = 0; x < raw_width; ++x)
             {
                 const size_t offset = header + (static_cast<size_t>(y) * raw_width + x) * 4;
-                raw[offset + 0] = static_cast<unsigned char>(x & 0xFF);
-                raw[offset + 1] = static_cast<unsigned char>(y & 0xFF);
+                raw[offset + 0] = static_cast<uint8_t>(x & 0xFF);
+                raw[offset + 1] = static_cast<uint8_t>(y & 0xFF);
                 raw[offset + 2] = 128;
                 raw[offset + 3] = 255;
             }
@@ -188,7 +189,7 @@ int main(int argc, char** argv)
     if (argc >= 2 && std::strcmp(argv[argc - 1], "-T") == 0)
     {
         char buffer[4096];
-        while (std::fgets(buffer, static_cast<int>(sizeof(buffer)), stdin) != nullptr)
+        while (std::fgets(buffer, static_cast<int32_t>(sizeof(buffer)), stdin) != nullptr)
         {
             std::string line(buffer);
             while (!line.empty() && (line.back() == '\n' || line.back() == '\r'))

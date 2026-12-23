@@ -11,6 +11,7 @@
 /*************************************include************************************/
 #include <cstddef>
 #include <vector>
+#include <cstdint>
 
 /*
  * 为什么用 WIC 而不是 OpenCV / stb_image
@@ -24,35 +25,35 @@
 namespace sonette::internal
 {
     /***********************************************************
-    * Function:    bsHAL_Image_DecodePng(const unsigned char* data, size_t size,
-    *                                   int* width, int* height,
-    *                                   std::vector<unsigned char>* bgr)
+    * Function:    bsHAL_Image_DecodePng(const uint8_t* data, size_t size,
+    *                                   int32_t* width, int32_t* height,
+    *                                   std::vector<uint8_t>* bgr)
     * comment:     PNG 内存流 → 24bpp BGR, 行紧密排列(stride = width * 3)
     * input:       data图像字节, size字节数, width/height尺寸出参, bgr像素出参
     * output:      true 表示解码成功
     ***********************************************************/
     bool bsHAL_Image_DecodePng(
-        const unsigned char* data,
+        const uint8_t* data,
         size_t size,
-        int* width,
-        int* height,
-        std::vector<unsigned char>* bgr);
+        int32_t* width,
+        int32_t* height,
+        std::vector<uint8_t>* bgr);
 
     /***********************************************************
-    * Function:    bsHAL_Image_DecodeRawScreencap(const unsigned char* data, size_t size,
-    *                                            int* width, int* height,
-    *                                            std::vector<unsigned char>* bgr)
+    * Function:    bsHAL_Image_DecodeRawScreencap(const uint8_t* data, size_t size,
+    *                                            int32_t* width, int32_t* height,
+    *                                            std::vector<uint8_t>* bgr)
     * comment:     `screencap`(不带 -p) 的原始帧: 12 或 16 字节头 [w,h,format,可选色彩空间] + 像素, 转成 24bpp BGR
     * input:       data原始字节, size长度, width/height尺寸出参, bgr像素出参
     * output:      true 表示解析成功
     * note:        支持的 format: 1=RGBA_8888, 2=RGBX_8888, 3=RGB_888, 4=RGB_565
     ***********************************************************/
     bool bsHAL_Image_DecodeRawScreencap(
-        const unsigned char* data,
+        const uint8_t* data,
         size_t size,
-        int* width,
-        int* height,
-        std::vector<unsigned char>* bgr);
+        int32_t* width,
+        int32_t* height,
+        std::vector<uint8_t>* bgr);
 }   /* namespace sonette::internal */
 
 #endif /* __SONETTE_HAL_INTERNAL_IMAGE_H__ */

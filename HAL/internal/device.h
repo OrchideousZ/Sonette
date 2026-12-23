@@ -14,6 +14,7 @@
 #include <random>
 #include <string>
 #include <vector>
+#include <cstdint>
 #include "../interface.h"
 
 /*
@@ -32,30 +33,30 @@ struct SonetteInput
     std::string serial;         /* 实际生效的 adb 序列号 */
     std::wstring adb_exe;       /* adb 可执行文件(宽字符, 兼容中文路径) */
 
-    int device_width = 1280;    /* 设备分辨率, 来自 wm size */
-    int device_height = 720;
-    int reference_width = 1920; /* 参考坐标系 */
-    int reference_height = 1080;
+    int32_t device_width = 1280;    /* 设备分辨率, 来自 wm size */
+    int32_t device_height = 720;
+    int32_t reference_width = 1920; /* 参考坐标系 */
+    int32_t reference_height = 1080;
 
     bool humanize = true;       /* 拟人化开关 */
-    int jitter = 2;             /* 抖动半径(px) */
-    int min_interval_ms = 0;    /* 两次动作最小间隔 */
+    int32_t jitter = 2;             /* 抖动半径(px) */
+    int32_t min_interval_ms = 0;    /* 两次动作最小间隔 */
 
-    int swipe_min_distance = 10;      /* 短于此距离的滑动不下发 */
+    int32_t swipe_min_distance = 10;      /* 短于此距离的滑动不下发 */
     double swipe_duration_scale = 2.5; /* adb 滑动时长倍率 */
 
     bool ready = false;  /* 初始化是否成功 */
-    int status = SONETTE_OK;
+    int32_t status = SONETTE_OK;
     std::string error;
-    std::vector<unsigned char> frame_buffer;  /* 最近一帧的 BGR24 像素(stride = width * 3) */
-    int frame_width = 0;
-    int frame_height = 0;
+    std::vector<uint8_t> frame_buffer;  /* 最近一帧的 BGR24 像素(stride = width * 3) */
+    int32_t frame_width = 0;
+    int32_t frame_height = 0;
 
     /* ── 截图通道(MAA: Encode / Raw / emulator extras) ── */
-    int capture_method = 0;   /* SonetteCaptureMethod: 0=Auto 1=Png 2=Raw 3=Nemu */
-    int active_method = 1;    /* 实际在用的通道 */
+    int32_t capture_method = 0;   /* SonetteCaptureMethod: 0=Auto 1=Png 2=Raw 3=Nemu */
+    int32_t active_method = 1;    /* 实际在用的通道 */
     bool capture_resolved = false; /* Auto 是否已测速选路 */
-    int capture_cost_ms = 0;  /* 上次截图耗时, 供上层做节流参考 */
+    int32_t capture_cost_ms = 0;  /* 上次截图耗时, 供上层做节流参考 */
     struct Nemu;
     Nemu* nemu = nullptr;
 
@@ -73,7 +74,7 @@ struct SonetteInput
         error.clear();
     }
 
-    int u8sHAL_Device_SetError(int code, const std::string& message)
+    int32_t u8sHAL_Device_SetError(int32_t code, const std::string& message)
     {
         status = code;
         error = message;
@@ -85,69 +86,69 @@ namespace sonette::internal
 {
 
     /***********************************************************
-    * Function:    u8sHAL_Internal_Fail(SonetteInput* input, int code, const std::string& message)
+    * Function:    s32sHAL_Internal_Fail(SonetteInput* input, int32_t code, const std::string& message)
     * comment:     记录错误并返回错误码
     * input:       input指针对象, 状态码, 描述
     * output:      传入的状态码
     ***********************************************************/
-    int u8sHAL_Internal_Fail(SonetteInput* input, int code, const std::string& message);
+    int32_t s32sHAL_Internal_Fail(SonetteInput* input, int32_t code, const std::string& message);
 
     /***********************************************************
-    * Function:    u8sHAL_Internal_Send(SonetteInput* input, const std::string& command, int duration_ms)
+    * Function:    s32sHAL_Internal_Send(SonetteInput* input, const std::string& command, int32_t duration_ms)
     * comment:     下发一条输入命令: 节流 → 发送前检查连接 → 等待退出码，发送后不重放
     * input:       input指针对象, 命令文本(不含换行), 操作预计时长
     * output:      SONETTE_OK / SONETTE_ERR_IO / SONETTE_ERR_TIMEOUT
     * note:        调用方必须已持有 input->mutex
     ***********************************************************/
-    int u8sHAL_Internal_Send(SonetteInput* input, const std::string& command, int duration_ms = 0);
+    int32_t s32sHAL_Internal_Send(SonetteInput* input, const std::string& command, int32_t duration_ms = 0);
 
     /***********************************************************
-    * Function:    u8sHAL_Internal_ClampAxis(int value, int limit)
+    * Function:    s32sHAL_Internal_ClampAxis(int32_t value, int32_t limit)
     * comment:     坐标收敛到 [0, limit-1]
     * input:       坐标值, 上限(宽或高)
     * output:      收敛后的坐标
     ***********************************************************/
-    int u8sHAL_Internal_ClampAxis(int value, int limit);
+    int32_t s32sHAL_Internal_ClampAxis(int32_t value, int32_t limit);
 
     /***********************************************************
-    * Function:    u8sHAL_Internal_ScaleAxis(int value, int from, int to)
+    * Function:    s32sHAL_Internal_ScaleAxis(int32_t value, int32_t from, int32_t to)
     * comment:     参考坐标 → 设备像素(单轴)
     * input:       坐标值, 源尺寸, 目标尺寸
     * output:      换算后的坐标
     ***********************************************************/
-    int u8sHAL_Internal_ScaleAxis(int value, int from, int to);
+    int32_t s32sHAL_Internal_ScaleAxis(int32_t value, int32_t from, int32_t to);
 
     /***********************************************************
-    * Function:    vsHAL_Internal_RefToDevice(const SonetteInput* input, int ref_x, int ref_y, int* device_x, int* device_y)
+    * Function:    vsHAL_Internal_RefToDevice(const SonetteInput* input, int32_t ref_x, int32_t ref_y, int32_t* device_x, int32_t* device_y)
     * comment:     参考坐标 → 设备像素(双轴)
     * input:       input指针对象, 参考坐标
     * output:      通过出参返回设备像素
     ***********************************************************/
-    void vsHAL_Internal_RefToDevice(const SonetteInput* input, int ref_x, int ref_y, int* device_x, int* device_y);
+    void vsHAL_Internal_RefToDevice(const SonetteInput* input, int32_t ref_x, int32_t ref_y, int32_t* device_x, int32_t* device_y);
 
     /***********************************************************
-    * Function:    vsHAL_Internal_PickInBox(SonetteInput* input, int x1, int y1, int x2, int y2, int* out_x, int* out_y)
+    * Function:    vsHAL_Internal_PickInBox(SonetteInput* input, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t* out_x, int32_t* out_y)
     * comment:     在框内取中心 60% 的随机点(与 Sonette random_point_in_box 一致)
     * input:       input指针对象, 框的四边
     * output:      通过出参返回随机点
     ***********************************************************/
-    void vsHAL_Internal_PickInBox(SonetteInput* input, int x1, int y1, int x2, int y2, int* out_x, int* out_y);
+    void vsHAL_Internal_PickInBox(SonetteInput* input, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t* out_x, int32_t* out_y);
 
     /***********************************************************
-    * Function:    vsHAL_Internal_JitterPoint(SonetteInput* input, int* x, int* y)
+    * Function:    vsHAL_Internal_JitterPoint(SonetteInput* input, int32_t* x, int32_t* y)
     * comment:     叠加 ±jitter 抖动
     * input:       input指针对象, 坐标指针
     * output:      原地修改坐标
     ***********************************************************/
-    void vsHAL_Internal_JitterPoint(SonetteInput* input, int* x, int* y);
+    void vsHAL_Internal_JitterPoint(SonetteInput* input, int32_t* x, int32_t* y);
 
     /***********************************************************
-    * Function:    vsHAL_Internal_SettlePoint(SonetteInput* input, int* x, int* y)
+    * Function:    vsHAL_Internal_SettlePoint(SonetteInput* input, int32_t* x, int32_t* y)
     * comment:     抖动 + 收敛到屏幕内, 一步完成
     * input:       input指针对象, 坐标指针
     * output:      原地修改坐标
     ***********************************************************/
-    void vsHAL_Internal_SettlePoint(SonetteInput* input, int* x, int* y);
+    void vsHAL_Internal_SettlePoint(SonetteInput* input, int32_t* x, int32_t* y);
 
     /***********************************************************
     * Function:    u8sHAL_Internal_WithReady(SonetteHandle handle, Function&& function)
@@ -157,7 +158,7 @@ namespace sonette::internal
     * note:        handle 为空返回 SONETTE_ERR_INVALID_ARG; 未就绪返回 SONETTE_ERR_STATE
     ***********************************************************/
     template <typename Function>
-    int u8sHAL_Internal_WithReady(SonetteHandle handle, Function&& function)
+    int32_t u8sHAL_Internal_WithReady(SonetteHandle handle, Function&& function)
     {
         auto* input = reinterpret_cast<SonetteInput*>(handle);
         if (input == nullptr)

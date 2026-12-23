@@ -41,7 +41,7 @@
 
 namespace
 {
-    constexpr int kDefaultThreads = 4;
+    constexpr int32_t kDefaultThreads = 4;
 
     /***********************************************************
     * Function:    strsHAL_Vision_Utf8ToWide(const std::string& text)
@@ -56,14 +56,14 @@ namespace
         {
             return {};
         }
-        const int size =
-            ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+        const int32_t size =
+            ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int32_t>(text.size()), nullptr, 0);
         if (size <= 0)
         {
             return {};
         }
         std::wstring wide(static_cast<size_t>(size), L'\0');
-        ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), wide.data(), size);
+        ::MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int32_t>(text.size()), wide.data(), size);
         return wide;
     }
 
@@ -128,7 +128,7 @@ namespace
         float x2;
         float y2;
         float conf;
-        int cls_id;
+        int32_t cls_id;
     };
 
     /***********************************************************
@@ -202,60 +202,60 @@ namespace
     }
 
     /***********************************************************
-    * Function:    vsHAL_Vision_FillInput(SonetteVision* vision, const unsigned char* bgr,
-    *                                     int width, int height)
+    * Function:    vsHAL_Vision_FillInput(SonetteVision* vision, const uint8_t* bgr,
+    *                                     int32_t width, int32_t height)
     * comment:     把任意分辨率的 BGR 原图双线性缩放到模型输入, 转 RGB 后写入张量
     * input:       vision对象, bgr原图, 宽高
     * output:      无
     * note:        行为对齐 cv2.resize(INTER_LINEAR) + BGR2RGB, 与 Sonette 现有 Python 管线一致
     ***********************************************************/
     void vsHAL_Vision_FillInput(
-        SonetteVision* vision, const unsigned char* bgr, int width, int height)
+        SonetteVision* vision, const uint8_t* bgr, int32_t width, int32_t height)
     {
         const TfLiteTensor* tensor = vision->api.InterpreterGetInputTensor(vision->interpreter, 0);
         void* tensor_data = vision->api.TensorData(tensor);
 
-        const int out_w = vision->input_width;
-        const int out_h = vision->input_height;
+        const int32_t out_w = vision->input_width;
+        const int32_t out_h = vision->input_height;
         const float scale_x = static_cast<float>(width) / static_cast<float>(out_w);
         const float scale_y = static_cast<float>(height) / static_cast<float>(out_h);
-        const int src_stride = width * 3;
+        const int32_t src_stride = width * 3;
 
         auto* out_int8 = static_cast<int8_t*>(tensor_data);
         auto* out_float = static_cast<float*>(tensor_data);
 
-        for (int dy = 0; dy < out_h; ++dy)
+        for (int32_t dy = 0; dy < out_h; ++dy)
         {
             float fy = (static_cast<float>(dy) + 0.5f) * scale_y - 0.5f;
             if (fy < 0.0f)
             {
                 fy = 0.0f;
             }
-            const int y0 = static_cast<int>(fy);
-            const int y1 = (y0 + 1 < height) ? y0 + 1 : y0;
+            const int32_t y0 = static_cast<int32_t>(fy);
+            const int32_t y1 = (y0 + 1 < height) ? y0 + 1 : y0;
             const float wy = fy - static_cast<float>(y0);
 
-            for (int dx = 0; dx < out_w; ++dx)
+            for (int32_t dx = 0; dx < out_w; ++dx)
             {
                 float fx = (static_cast<float>(dx) + 0.5f) * scale_x - 0.5f;
                 if (fx < 0.0f)
                 {
                     fx = 0.0f;
                 }
-                const int x0 = static_cast<int>(fx);
-                const int x1 = (x0 + 1 < width) ? x0 + 1 : x0;
+                const int32_t x0 = static_cast<int32_t>(fx);
+                const int32_t x1 = (x0 + 1 < width) ? x0 + 1 : x0;
                 const float wx = fx - static_cast<float>(x0);
 
-                const unsigned char* p00 = bgr + static_cast<size_t>(y0) * src_stride + x0 * 3;
-                const unsigned char* p01 = bgr + static_cast<size_t>(y0) * src_stride + x1 * 3;
-                const unsigned char* p10 = bgr + static_cast<size_t>(y1) * src_stride + x0 * 3;
-                const unsigned char* p11 = bgr + static_cast<size_t>(y1) * src_stride + x1 * 3;
+                const uint8_t* p00 = bgr + static_cast<size_t>(y0) * src_stride + x0 * 3;
+                const uint8_t* p01 = bgr + static_cast<size_t>(y0) * src_stride + x1 * 3;
+                const uint8_t* p10 = bgr + static_cast<size_t>(y1) * src_stride + x0 * 3;
+                const uint8_t* p11 = bgr + static_cast<size_t>(y1) * src_stride + x1 * 3;
 
                 const size_t dst = (static_cast<size_t>(dy) * out_w + dx) * 3;
-                for (int channel = 0; channel < 3; ++channel)
+                for (int32_t channel = 0; channel < 3; ++channel)
                 {
                     /* BGR -> RGB: 目标第 0 通道取原图 B(下标 2) */
-                    const int source_channel = 2 - channel;
+                    const int32_t source_channel = 2 - channel;
                     const float top =
                         (1.0f - wx) * p00[source_channel] + wx * p01[source_channel];
                     const float bottom =
@@ -278,13 +278,13 @@ namespace
 
     /***********************************************************
     * Function:    u8sHAL_Vision_DecodeFlat(SonetteVision* vision, float* out_boxes,
-    *                                       int max_boxes, int* out_count)
+    *                                       int32_t max_boxes, int32_t* out_count)
     * comment:     解析 (N,6) 形状的输出(部分导出的模型直接给 [x1,y1,x2,y2,conf,cls])
     * input:       vision对象, 输出缓冲与容量
     * output:      SONETTE_OK 或错误码
     ***********************************************************/
-    int u8sHAL_Vision_DecodeFlat(
-        SonetteVision* vision, float* out_boxes, int max_boxes, int* out_count)
+    int32_t u8sHAL_Vision_DecodeFlat(
+        SonetteVision* vision, float* out_boxes, int32_t max_boxes, int32_t* out_count)
     {
         const TfLiteTensor* output =
             vision->api.InterpreterGetOutputTensor(vision->interpreter, 0);
@@ -295,7 +295,7 @@ namespace
             return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, "输出张量列数不足 6, 无法解析");
         }
 
-        int count = 0;
+        int32_t count = 0;
         if (vision->api.TensorType(output) == kTfLiteInt8)
         {
             const auto* data = static_cast<const int8_t*>(vision->api.TensorData(output));
@@ -330,7 +330,7 @@ namespace
             }
         }
 
-        for (int i = 0; i < count; ++i)
+        for (int32_t i = 0; i < count; ++i)
         {
             const float cls = out_boxes[i * 6 + 5];
             if (!std::isfinite(cls) || cls < 0 || cls >= static_cast<float>(vision->labels.size()) ||
@@ -343,13 +343,13 @@ namespace
 
     /***********************************************************
     * Function:    u8sHAL_Vision_DecodeYolo(SonetteVision* vision, float* out_boxes,
-    *                                       int max_boxes, int* out_count)
+    *                                       int32_t max_boxes, int32_t* out_count)
     * comment:     解析 (1, 4+C, N) 形状的 YOLO 原生输出: 取最大类别分 → 置信度过滤 → NMS
     * input:       vision对象, 输出缓冲与容量
     * output:      SONETTE_OK 或错误码
     ***********************************************************/
-    int u8sHAL_Vision_DecodeYolo(
-        SonetteVision* vision, float* out_boxes, int max_boxes, int* out_count)
+    int32_t u8sHAL_Vision_DecodeYolo(
+        SonetteVision* vision, float* out_boxes, int32_t max_boxes, int32_t* out_count)
     {
         const TfLiteTensor* output =
             vision->api.InterpreterGetOutputTensor(vision->interpreter, 0);
@@ -385,14 +385,14 @@ namespace
             const float* feature = data + i;
 
             float best_conf = 0.0f;
-            int best_cls = 0;
+            int32_t best_cls = 0;
             for (int32_t c = 0; c < classes; ++c)
             {
                 const float conf = feature[(4 + c) * proposals];
                 if (conf > best_conf)
                 {
                     best_conf = conf;
-                    best_cls = static_cast<int>(c);
+                    best_cls = static_cast<int32_t>(c);
                 }
             }
             if (best_conf < vision->conf_threshold)
@@ -434,8 +434,8 @@ namespace
 
         vsHAL_Vision_NonMaxSuppression(&boxes, vision->iou_threshold);
 
-        int count = (std::min)(static_cast<int>(boxes.size()), max_boxes);
-        for (int i = 0; i < count; ++i)
+        int32_t count = (std::min)(static_cast<int32_t>(boxes.size()), max_boxes);
+        for (int32_t i = 0; i < count; ++i)
         {
             out_boxes[i * 6 + 0] = boxes[i].x1;
             out_boxes[i * 6 + 1] = boxes[i].y1;
@@ -620,9 +620,9 @@ namespace sonette::internal
         std::string current;
         size_t index = 0;
         /* 跳过 UTF-8 BOM: 用户在记事本里存 labels.txt 会带上它, 不去掉会污染第一个类别名 */
-        if (content.size() >= 3 && static_cast<unsigned char>(content[0]) == 0xEF &&
-            static_cast<unsigned char>(content[1]) == 0xBB &&
-            static_cast<unsigned char>(content[2]) == 0xBF)
+        if (content.size() >= 3 && static_cast<uint8_t>(content[0]) == 0xEF &&
+            static_cast<uint8_t>(content[1]) == 0xBB &&
+            static_cast<uint8_t>(content[2]) == 0xBF)
         {
             index = 3;
         }
@@ -657,7 +657,7 @@ namespace sonette::internal
     * input:       vision对象, model_path模型路径
     * output:      SONETTE_OK 或错误码
     ***********************************************************/
-    int u8sHAL_Vision_InitModel(SonetteVision* vision, const char* model_path)
+    int32_t u8sHAL_Vision_InitModel(SonetteVision* vision, const char* model_path)
     {
         if (!bsHAL_Vision_ReadFile(model_path, &vision->model_buffer))
         {
@@ -713,9 +713,9 @@ namespace sonette::internal
                 zero = q.zero_point;
             }
             size_t bytes = int8 ? 1 : sizeof(float);
-            for (int i = 0; i < api.TensorNumDims(t); ++i)
+            for (int32_t i = 0; i < api.TensorNumDims(t); ++i)
             {
-                const int dim = api.TensorDim(t, i);
+                const int32_t dim = api.TensorDim(t, i);
                 if (dim <= 0 || bytes > INT32_MAX / static_cast<size_t>(dim))
                     return false;
                 bytes *= dim;
@@ -734,10 +734,10 @@ namespace sonette::internal
         const auto* output = api.InterpreterGetOutputTensor(vision->interpreter, 0);
         if (!validate(output, vision->output_int8, vision->output_scale, vision->output_zero))
             return reject("输出类型、量化参数或字节数异常，仅支持 INT8 / Float32 接口");
-        const int rank = api.TensorNumDims(output);
+        const int32_t rank = api.TensorNumDims(output);
         if (rank == 3 && api.TensorDim(output, 0) == 1)
         {
-            const int classes = api.TensorDim(output, 1) - 4;
+            const int32_t classes = api.TensorDim(output, 1) - 4;
             if (classes <= 0 || static_cast<size_t>(classes) != vision->labels.size())
                 return reject("输出 [1,4+C,N] 类别数 " + std::to_string(classes) +
                               " 与标签数 " + std::to_string(vision->labels.size()) + " 不匹配");
@@ -746,27 +746,27 @@ namespace sonette::internal
             return reject("输出应为 [1,4+C,N] 或 [N,6]");
         vision->output_rank = rank;
         vision->output_bytes = api.TensorByteSize(output);
-        for (int i = 0; i < rank; ++i)
+        for (int32_t i = 0; i < rank; ++i)
             vision->output_dims[i] = api.TensorDim(output, i);
         return SONETTE_OK;
     }
 
     /***********************************************************
-    * Function:    u8sHAL_Vision_Detect(SonetteVision* vision, const unsigned char* bgr,
-    *                                   int width, int height, float* out_boxes,
-    *                                   int max_boxes, int* out_count)
+    * Function:    u8sHAL_Vision_Detect(SonetteVision* vision, const uint8_t* bgr,
+    *                                   int32_t width, int32_t height, float* out_boxes,
+    *                                   int32_t max_boxes, int32_t* out_count)
     * comment:     预处理 → 推理 → 按输出维度分流解析
     * input:       vision对象, bgr原图, 宽高, 输出缓冲与容量
     * output:      SONETTE_OK 或错误码; 框数写入 out_count
     ***********************************************************/
-    int u8sHAL_Vision_Detect(
+    int32_t u8sHAL_Vision_Detect(
         SonetteVision* vision,
-        const unsigned char* bgr,
-        int width,
-        int height,
+        const uint8_t* bgr,
+        int32_t width,
+        int32_t height,
         float* out_boxes,
-        int max_boxes,
-        int* out_count)
+        int32_t max_boxes,
+        int32_t* out_count)
     {
         if (vision == nullptr || bgr == nullptr || out_boxes == nullptr || out_count == nullptr ||
             width <= 0 || height <= 0 || width > INT32_MAX / 3 / height || max_boxes <= 0 || max_boxes > INT32_MAX / 6)
@@ -793,12 +793,12 @@ namespace sonette::internal
             api.TensorType(output) != (vision->output_int8 ? kTfLiteInt8 : kTfLiteFloat32) ||
             api.TensorNumDims(output) != vision->output_rank)
             return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, "推理后输出张量与初始化时不一致");
-        const int dims = vision->output_rank;
-        for (int i = 0; i < dims; ++i)
+        const int32_t dims = vision->output_rank;
+        for (int32_t i = 0; i < dims; ++i)
             if (api.TensorDim(output, i) != vision->output_dims[i])
                 return vision->u8sHAL_Vision_SetError(SONETTE_ERR_IO, "不支持动态变化的输出形状");
 
-        int decode_code = SONETTE_OK;
+        int32_t decode_code = SONETTE_OK;
         if (dims == 2)
         {
             decode_code = u8sHAL_Vision_DecodeFlat(vision, out_boxes, max_boxes, out_count);
@@ -825,7 +825,7 @@ namespace sonette::internal
         const float scale_y = static_cast<float>(height) / static_cast<float>(vision->input_height);
         if (scale_x != 1.0f || scale_y != 1.0f)
         {
-            for (int i = 0; i < *out_count; ++i)
+            for (int32_t i = 0; i < *out_count; ++i)
             {
                 out_boxes[i * 6 + 0] *= scale_x;
                 out_boxes[i * 6 + 1] *= scale_y;
