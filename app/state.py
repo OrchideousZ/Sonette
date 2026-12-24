@@ -1,65 +1,109 @@
-"""状态基类。
-
-app 层只有"状态机": 每个 State 负责一段完整的业务(登录、荒原、心相...),
-它们之间不互相调用, 由 main 或未来的调度器决定顺序。
-
-约束:
-    · 只能通过 self.engine(service.Engine)与外界交互;
-    · 不许 import service.hal / ctypes —— 那是越层;
-    · 不许写死坐标换算 —— 传 _ref 或让 service 处理。
-"""
-
+""" *********************************************************************************
+ * File:    state.py
+ * Brief:   状态定义
+ * Language:Python
+ * Model:   Sonette
+ * Version: Ver0.00
+********************************************************************************* """
+""" ************************************import*********************************** """
 from __future__ import annotations
-
 import logging
 from abc import ABC, abstractmethod
-
 from service.engine import Engine
 
 
+""" ************************************class************************************ """
+""" *****************************************************
+* Class Name:   StateError
+* Description:  状态机异常，无法继续
+* Note:         继承RuntimeError类，用于处理运行时异常
+***************************************************** """
 class StateError(RuntimeError):
-    """状态机无法继续(超时 / 前置条件不满足 / 拉起失败)。
-
-    main 会把它翻译成非 0 退出码, 而不是当成"完成了"。
     """
+    null
+    """
+# end of class "StateError"
 
-
+""" *****************************************************
+* Class Name:   State
+* Description:  业务状态骨架
+* Note:         子类需要覆盖:
+*                   name 状态名(唯一)
+*                   description 一行说明, 用于 --list
+*                   run() 状态机处理函数
+***************************************************** """
 class State(ABC):
-    """一个业务状态的骨架。
-
-    子类需要覆盖:
-        name        状态名(唯一, main --state 用它选择)
-        description 一行说明, 用于 --list
-        run()       状态机主体
-    """
-
+    # 类属性默认值
     name: str = ""
     description: str = ""
 
+    """ ***********************************************************
+    * Function:    __init__
+    * comment:     构造函数
+    * input:       self-实例本身，engine-引擎对象
+    * output:      null
+    *********************************************************** """
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
         self.logger = logging.getLogger(f"app.{self.name or type(self).__name__}")
         self._stopped = False
+    # end of function "__init__"
 
-    # ── 生命周期 ────────────────────────────────────────────────
-
+    # 生命周期
+    """ ***********************************************************
+    * Function:    run
+    * comment:     状态机主处理函数
+    * input:       self-实例本身
+    * output:      null
+    * Note:        使用@abstractmethod修饰确保子类强制实现
+    *********************************************************** """
     @abstractmethod
     def run(self) -> None:
-        """状态机主体。返回即表示该状态结束。"""
+        """状态机主处理函数。返回即表示该状态结束。"""
+    # end of function "run"
 
+    """ ***********************************************************
+    * Function:    stop
+    * comment:     请求停止
+    * input:       self-实例本身
+    * output:      null
+    *********************************************************** """    
     def stop(self) -> None:
-        """请求停止(供未来的 GUI / 信号处理调用)。"""
+        """ 请求停止 """
         self._stopped = True
         self.logger.info("收到停止请求")
+    # end of function "stop"
 
+    """ ***********************************************************
+    * Function:    stopped
+    * comment:     状态读取
+    * input:       self-实例本身
+    * output:      true/false-是否已停止
+    * Note:        使用@property修饰实现只读属性
+    *********************************************************** """    
     @property
     def stopped(self) -> bool:
         return self._stopped
+    # end of function "stopped"
 
-    # ── 给子类用的小工具 ────────────────────────────────────────
-
+    # 工具
+    """ ***********************************************************
+    * Function:    sleep
+    * comment:     等待特定的时间
+    * input:       self-实例本身，seconds-等待的时间
+    * output:      null
+    *********************************************************** """
     def sleep(self, seconds: float) -> None:
         self.engine.sleep(seconds)
+    # end of function "sleep"
 
+    """ ***********************************************************
+    * Function:    __repr__
+    * comment:     显示类名（调试用）
+    * input:       self-实例本身
+    * output:      实例的调试表示
+    *********************************************************** """
     def __repr__(self) -> str:
         return f"<{type(self).__name__} name={self.name!r}>"
+    # end of function "__repr__"
+# end of class "State"

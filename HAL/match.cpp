@@ -14,6 +14,7 @@
 /* User */
 #include "interface.h"
 
+
 /********************************static functions********************************/
 namespace
 {
@@ -27,7 +28,7 @@ namespace
     {
         /* 确保：①data不为空指针；②宽高均为正；③确保w*h*3不会溢出 */
         return ((data) && (w > 0) && (h > 0) && (w <= INT32_MAX / 3 / h));
-    }
+    }   /* end of function "bsHAL_Match_DataValidCheck" */
 
     /***********************************************************
     * Function:    esHAL_Match_ConvertBGR2Gray(const uint8_t* pixels, int32_t count)
@@ -47,7 +48,7 @@ namespace
             gray[i] = static_cast<uint8_t>((29 * pixels[0] + 150 * pixels[1] + 77 * pixels[2] + 128) >> 8);
         }
         return gray;
-    }
+    }   /* end of function "esHAL_Match_ConvertBGR2Gray" */
 }   /* namespace */
 
 
@@ -71,7 +72,9 @@ extern "C"
                 (!bsHAL_Match_DataValidCheck(templ, tw, th)) ||
                 (tw > w || th > h) ||
                 (!x || !y || !score))
+        {
             return SONETTE_ERR_INVALID_ARG;
+        }
         
         /* 仅用于小范围 UI 搜索。每个位置计算去均值的归一化互相关 */
         try
@@ -135,7 +138,7 @@ extern "C"
         {
             return SONETTE_ERR_IO;
         }
-    }
+    }   /* end of function "s32gHAL_Match_MatchTemplate" */
 
     /***********************************************************
     * Function:    s32gHAL_Match_MatchColor(const uint8_t* image, int32_t w, int32_t h, uint32_t rgb, int32_t tolerance, float* ratio)
@@ -151,7 +154,9 @@ extern "C"
                 (!ratio) ||
                 (rgb > 0xffffff) ||
                 (tolerance < 0 || tolerance > 255))
+        {
             return SONETTE_ERR_INVALID_ARG;
+        }
 
         /* 拆解目标颜色RGB分量 */
         const int32_t r = rgb >> 16, g = (rgb >> 8) & 255, b = rgb & 255;
@@ -159,12 +164,16 @@ extern "C"
         /* 逐像素检查 */
         int32_t hits = 0;
         for (int32_t i = 0; i < w * h; ++i, image += 3)
-            if (std::abs(image[0] - b) <= tolerance && std::abs(image[1] - g) <= tolerance &&
-                std::abs(image[2] - r) <= tolerance)
+        {
+            if ((std::abs(image[0] - b) <= tolerance && std::abs(image[1] - g) <= tolerance) &&
+                (std::abs(image[2] - r) <= tolerance))
+            {
                 ++hits;
+            }
+        }
 
         /* 返回值-匹配像素占比 */
         *ratio = static_cast<float>(hits) / (w * h);
         return SONETTE_OK;
-    }
+    }   /* end of function "s32gHAL_Match_MatchColor" */
 }   /* extern "C" */

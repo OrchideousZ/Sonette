@@ -27,7 +27,7 @@ namespace
     /***********************************************************
     * Function:    s32sHAL_Swipe_Swipe(SonetteInput* input, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t duration_ms)
     * comment:     滑动
-    * input:       input指针对象, 起止坐标, duration_ms时长
+    * input:       input-指针对象, 起止坐标, duration_ms-时长
     * output:      SONETTE_OK / SONETTE_ERR_IO
     ***********************************************************/
     int32_t s32sHAL_Swipe_Swipe(
@@ -58,13 +58,14 @@ namespace
     }
 }   /* namespace */
 
+
 /********************************golbal interface********************************/
 extern "C"
 {
     /***********************************************************
     * Function:    s32gHAL_Swipe_Swipe(SonetteHandle handle, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t duration_ms)
     * comment:     设备像素坐标下的滑动
-    * input:       handle句柄, 起止坐标(设备像素), duration_ms时长
+    * input:       handle-句柄, 起止坐标(设备像素), duration_ms-时长
     * output:      SONETTE_OK / SONETTE_ERR_STATE / SONETTE_ERR_IO
     ***********************************************************/
     SONETTE_API int32_t s32gHAL_Swipe_Swipe(
@@ -79,7 +80,7 @@ extern "C"
     /***********************************************************
     * Function:    s32gHAL_Swipe_Swipe_Ref(SonetteHandle handle, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t duration_ms)
     * comment:     参考坐标下的滑动
-    * input:       handle句柄, 起止坐标(参考坐标), duration_ms时长
+    * input:       handle-句柄, 起止坐标(参考坐标), duration_ms-时长
     * output:      SONETTE_OK / SONETTE_ERR_STATE / SONETTE_ERR_IO
     ***********************************************************/
     SONETTE_API int32_t s32gHAL_Swipe_Swipe_Ref(
@@ -101,7 +102,7 @@ extern "C"
     /***********************************************************
     * Function:    s32gHAL_Swipe_SwipeVector(SonetteHandle handle, int32_t x, int32_t y, int32_t dx, int32_t dy, int32_t duration_ms)
     * comment:     相对滑动
-    * input:       handle句柄, 起点坐标, 向量(dx/dy), duration_ms时长
+    * input:       handle-句柄, 起点坐标, 向量(dx/dy), duration_ms-时长
     * output:      SONETTE_OK / SONETTE_ERR_STATE / SONETTE_ERR_IO
     ***********************************************************/
     SONETTE_API int32_t s32gHAL_Swipe_SwipeVector(

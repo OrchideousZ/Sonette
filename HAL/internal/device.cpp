@@ -6,6 +6,7 @@
  * Version: Ver0.00
 *********************************************************************************/
 /*************************************include************************************/
+/* Standard */
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -14,7 +15,13 @@
 #include <new>
 #include <thread>
 #include <vector>
+/* User */
+#include <windows.h>
+#include "device.h"
+#include "image.h"
+#include "nemu.h"
 
+/**************************************macro*************************************/
 #ifndef NOMINMAX
 #  define NOMINMAX
 #endif
@@ -22,26 +29,19 @@
 #  define WIN32_LEAN_AND_MEAN
 #endif
 
-#include <windows.h>
-#include "device.h"
-#include "image.h"
-#include "nemu.h"
 
-
-/********************************************************************************/
 /********************************static functions********************************/
-/********************************************************************************/
 namespace
 {
     /* 常量 */
-    constexpr int32_t       const_DefaultWidth_Ref = 1920;      /* core/constants.py: REF_WIDTH */
-    constexpr int32_t       const_DefaultHeight_Ref = 1080;     /* core/constants.py: REF_HEIGHT */
+    constexpr int32_t   const_DefaultWidth_Ref = 1920;      /* core/constants.py: REF_WIDTH */
+    constexpr int32_t   const_DefaultHeight_Ref = 1080;     /* core/constants.py: REF_HEIGHT */
     constexpr double    const_DefaultBoxMargin = 0.2;       /* core/utils.py: random_point_in_box(margin=0.2) */
-    constexpr int32_t       const_DefaultJitter = 2;            /* core/control.py: random.randint(-2, 2) */
+    constexpr int32_t   const_DefaultJitter = 2;            /* core/control.py: random.randint(-2, 2) */
     constexpr unsigned  const_QueryTimeoutMs = 5000;
-    constexpr unsigned  const_ScreencapTimeoutMs = 8000;   /* 截图比查询慢, 留足余量 */
-    constexpr unsigned  const_AppTimeoutMs = 15000;        /* monkey 启动应用偶尔要十几秒 */
-    constexpr unsigned  const_ForegroundTimeoutMs = 10000; /* dumpsys window 输出较大 */
+    constexpr unsigned  const_ScreencapTimeoutMs = 8000;    /* 截图比查询慢, 留足余量 */
+    constexpr unsigned  const_AppTimeoutMs = 15000;         /* monkey 启动应用偶尔要十几秒 */
+    constexpr unsigned  const_ForegroundTimeoutMs = 10000;  /* dumpsys window 输出较大 */
 
     /* 复用 sonette::internal 的共享工具 */
     using sonette::internal::s32sHAL_Internal_Fail;

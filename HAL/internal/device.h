@@ -9,25 +9,26 @@
 #define __SONETTE_HAL_INTERNAL_DEVICE_H__
 
 /*************************************include************************************/
+/* Standard */
 #include <chrono>
 #include <mutex>
 #include <random>
 #include <string>
 #include <vector>
 #include <cstdint>
+/* User */
 #include "../interface.h"
 
-/*
- * 版本号: "主.次", 例如 LOW 写 "00"/"01" 时版本串为 "0.00"/"0.01"
- * 必须是字符串宏: 数字宏的 00/01 是八进制字面量, 前导零会被吃掉, 拼不出 "00"
- * 拼接用相邻字面量(编译期完成), 不要用 '+' —— 那是指针算术
- */
+
+/**************************************macro*************************************/
+/* 版本号 */
 #define SONETTE_VERSION_HIGH        "0"
 #define SONETTE_VERSION_LOW         "00"
 #define SONETTE_VERSION_STRING      SONETTE_VERSION_HIGH "." SONETTE_VERSION_LOW
-/* ─────────────────────────────────────────────────────────────
- * 控制器状态(不透明句柄的真实类型)
- * ───────────────────────────────────────────────────────────── */
+
+
+/*************************************struct*************************************/
+/* 控制器状态 */
 struct SonetteInput
 {
     std::string serial;         /* 实际生效的 adb 序列号 */
@@ -82,9 +83,10 @@ struct SonetteInput
     }
 };
 
+
+/************************************function************************************/
 namespace sonette::internal
 {
-
     /***********************************************************
     * Function:    s32sHAL_Internal_Fail(SonetteInput* input, int32_t code, const std::string& message)
     * comment:     记录错误并返回错误码
