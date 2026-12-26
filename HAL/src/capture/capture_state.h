@@ -10,6 +10,7 @@
 
 /*************************************include************************************/
 /* Standard */
+#include <cstdint>
 #include <memory>
 #include <vector>
 /* User */

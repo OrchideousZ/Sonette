@@ -8,6 +8,7 @@
 /*************************************include************************************/
 /* Standard */
 #include <algorithm>
+#include <cstdint>
 #include <windows.h>
 /* User */
 #include "sonette/types.h"

@@ -9,6 +9,7 @@
 /* Standard */
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <string>
 /* User */
 #include "input/actions.h"

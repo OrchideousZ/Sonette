@@ -10,6 +10,7 @@
 
 /*************************************include************************************/
 /* Standard */
+#include <cstdint>
 #include <memory>
 /* User */
 #include "transport/adb_client.h"

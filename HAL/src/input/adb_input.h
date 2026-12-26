@@ -10,6 +10,7 @@
 
 /*************************************include************************************/
 /* Standard */
+#include <cstdint>
 #include <string>
 /* User */
 #include "sonette/device.h"

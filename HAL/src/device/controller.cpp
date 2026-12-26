@@ -9,6 +9,7 @@
 /* Standard */
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <new>
 #include <vector>
 /* User */

@@ -9,6 +9,12 @@
 #define SONETTE_DEVICE_H
 
 /*************************************include************************************/
+/* Standard */
+#ifdef __cplusplus
+#include <cstdint>
+#else
+#include <stdint.h>
+#endif
 /* User */
 #include "types.h"
 

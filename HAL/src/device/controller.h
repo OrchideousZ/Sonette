@@ -11,6 +11,7 @@
 /*************************************include************************************/
 /* Standard */
 #include <chrono>
+#include <cstdint>
 #include <mutex>
 #include <random>
 /* User */

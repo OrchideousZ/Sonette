@@ -9,6 +9,8 @@
 #define SONETTE_SRC_CAPTURE_CAPTURE_BACKEND_H
 
 /*************************************include************************************/
+/* Standard */
+#include <cstdint>
 /* User */
 #include "sonette/device.h"
 

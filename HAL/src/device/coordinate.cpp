@@ -9,6 +9,7 @@
 /* Standard */
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 /* User */
 #include "device/coordinate.h"
 #include "device/controller.h"

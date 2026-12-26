@@ -8,15 +8,6 @@
 #ifndef SONETTE_TYPES_H
 #define SONETTE_TYPES_H
 
-/*************************************include************************************/
-
-/* Standard */
-#ifdef __cplusplus
-#include <cstdint>
-#else
-#include <stdint.h>
-#endif
-
 #if defined(_WIN32)
 #  if defined(SONETTE_HAL_BUILD)
 #    define SONETTE_API __declspec(dllexport)

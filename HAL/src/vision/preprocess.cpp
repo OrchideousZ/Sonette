@@ -9,6 +9,7 @@
 /* Standard */
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 /* User */
 #include "vision/vision.h"
 

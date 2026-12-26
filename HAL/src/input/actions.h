@@ -9,6 +9,8 @@
 #define SONETTE_SRC_INPUT_ACTIONS_H
 
 /*************************************include************************************/
+/* Standard */
+#include <cstdint>
 /* User */
 #include "sonette/device.h"
 

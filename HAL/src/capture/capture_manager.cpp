@@ -8,6 +8,7 @@
 /*************************************include************************************/
 /* Standard */
 #include <chrono>
+#include <cstdint>
 #include <cstring>
 /* User */
 #include "capture/capture_manager.h"

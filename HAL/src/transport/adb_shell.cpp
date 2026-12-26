@@ -8,6 +8,7 @@
 /*************************************include************************************/
 /* Standard */
 #include <algorithm>
+#include <cstdint>
 #include <new>
 #include <windows.h>
 /* User */
