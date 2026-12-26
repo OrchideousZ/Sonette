@@ -22,6 +22,7 @@ import numpy as np
 from service.hal import Control, HalError, hal_version
 from service.scene import SceneMatcher, load_scene_definitions
 from service.vision import Vision
+from service.ocr import LineOCR
 from service.labels import canonical
 from service.recognition import Recognizer
 
@@ -83,6 +84,7 @@ class Engine:
         self._vision_conf = float(vision_cfg.get("conf_threshold", 0.4))
         self._vision_iou = float(vision_cfg.get("iou_threshold", 0.45))
         self._vision: Vision | None = None
+        self._ocr: LineOCR | None = None
 
         # 场景判定: 定义来自 assets/, 同样按需加载
         self._lang = str(self.config.get("lang", "cn"))
@@ -94,6 +96,9 @@ class Engine:
     # ── 生命周期 ────────────────────────────────────────────────
 
     def close(self) -> None:
+        if self._ocr is not None:
+            self._ocr.close()
+            self._ocr = None
         if self._vision is not None:
             self._vision.close()
             self._vision = None
@@ -171,6 +176,12 @@ class Engine:
 
     # ── 识别 ────────────────────────────────────────────────────
 
+    def ocr_line(self, image: np.ndarray, roi: tuple[int, int, int, int] | None = None) -> dict:
+        """在给定帧的原像素区域内识别单行文字，不触发截图或替换扫描缓存。"""
+        if self._ocr is None:
+            self._ocr = LineOCR(self.config.get("ocr", {}), self._dll_path)
+        return self._ocr.read(image, roi)
+
     @property
     def vision(self) -> Vision:
         """惰性加载视觉模块: 第一次访问时才读模型(几十 MB, 有明显启动开销)。"""
@@ -241,9 +252,11 @@ class Engine:
         """同帧混合识别。conf 仅覆盖 YOLO 阈值，局部规则使用各自阈值。"""
         frame = self.screencap() if image is None else image
         detections = self._recognizer.scan(frame, self.vision if self._vision_enabled else None, conf)
+        scene = self.matcher.match(detections)
+        if scene is not None:
+            detections.extend(self._recognizer.scene_values(frame, scene["name"], self.ocr_line))
         for hit in detections:
             logger.debug("%s %s %.3f %s", hit["source"], hit["label"], hit["conf"], hit["box"])
-        scene = self.matcher.match(detections)
         self._last_detections = detections
         self._last_scene = scene
         if scene is not None:

@@ -375,7 +375,7 @@ namespace sonette::internal
 
         *out_count = 0;
         vision->vsHAL_Vision_SetOk();
-        vsHAL_Vision_FillInput(vision, bgr, width, height);
+        const auto transform = esHAL_Vision_FillInput(vision, bgr, width, height);
 
         if (vision->api.InterpreterInvoke(vision->interpreter) != kTfLiteOk)
         {
@@ -413,21 +413,28 @@ namespace sonette::internal
             return decode_code;
         }
 
-        /* 模型输出是在输入张量坐标系(如 320x320)里, 换算回调用方给的帧坐标系 ——
-         * 与 Sonette 的 Detector.detect 里 scale_x/scale_y 的语义一致。
-         * 换算放在 HAL 里, 上层就永远不用自己乘比例。 */
-        const float scale_x = static_cast<float>(width) / static_cast<float>(vision->input_width);
-        const float scale_y = static_cast<float>(height) / static_cast<float>(vision->input_height);
-        if (scale_x != 1.0f || scale_y != 1.0f)
+        /* 消除本帧实际补边，按有效区域还原原图坐标。纯灰边框裁剪后为空，原地剔除。 */
+        int32_t kept = 0;
+        for (int32_t i = 0; i < *out_count; ++i)
         {
-            for (int32_t i = 0; i < *out_count; ++i)
+            const float* box = out_boxes + i * 6;
+            const float x1 = std::clamp((box[0] - transform.left) * transform.scale_x, 0.0f, static_cast<float>(width));
+            const float y1 = std::clamp((box[1] - transform.top) * transform.scale_y, 0.0f, static_cast<float>(height));
+            const float x2 = std::clamp((box[2] - transform.left) * transform.scale_x, 0.0f, static_cast<float>(width));
+            const float y2 = std::clamp((box[3] - transform.top) * transform.scale_y, 0.0f, static_cast<float>(height));
+            if (x1 < x2 && y1 < y2)
             {
-                out_boxes[i * 6 + 0] *= scale_x;
-                out_boxes[i * 6 + 1] *= scale_y;
-                out_boxes[i * 6 + 2] *= scale_x;
-                out_boxes[i * 6 + 3] *= scale_y;
+                float* dst = out_boxes + kept * 6;
+                dst[0] = x1;
+                dst[1] = y1;
+                dst[2] = x2;
+                dst[3] = y2;
+                dst[4] = box[4];
+                dst[5] = box[5];
+                ++kept;
             }
         }
+        *out_count = kept;
         return SONETTE_OK;
     }   /* end of function "s32sHAL_Vision_Detect" */
 }   /* namespace sonette::internal */

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import re
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -22,9 +24,41 @@ class Recognizer:
         self.width, self.height = spec.get("size", (640, 360))
         self.rules = {canonical(name): rule for name, rule in spec.get("rules", {}).items()}
         self.templates = {}
+        config = next((d / "ocr.json" for d in self._dirs if (d / "ocr.json").is_file()), None)
+        ocr = json.loads(config.read_text(encoding="utf-8-sig")) if config else {}
+        self.ocr_size = ocr.get("size", (1280, 720))
+        self.ocr_rules = ocr.get("scenes", {})
+        rw, rh = self.ocr_size
+        for rules in self.ocr_rules.values():
+            for rule in rules:
+                if not 0 < rule["threshold"] <= 1 or "value" not in re.compile(rule["pattern"]).groupindex:
+                    raise ValueError(f"无效 OCR 阈值或缺少 value 组: {rule['label']}")
+                for x, y, x2, y2 in rule["regions"]:
+                    if not (0 <= x < x2 <= rw and 0 <= y < y2 <= rh):
+                        raise ValueError(f"无效 OCR 区域: {rule['label']}")
         for name, rule in self.rules.items():
             for region in [rule, *rule.get("guards", [])]:
                 self._prepare(name, region)
+
+    def scene_values(self, frame, scene, read):
+        """场景已确定后，仅从原帧指定区域提取完整匹配的整数。"""
+        h, w = frame.shape[:2]
+        rw, rh = self.ocr_size
+        for rule in self.ocr_rules.get(scene, ()):
+            for x, y, x2, y2 in rule["regions"]:
+                box = (round(x*w/rw), round(y*h/rh), round(x2*w/rw), round(y2*h/rh))
+                if box[0] >= box[2] or box[1] >= box[3]:
+                    continue
+                hit = read(frame, box)
+                if not rule["threshold"] <= hit["conf"] <= 1:
+                    continue
+                text = unicodedata.normalize("NFKC", hit["text"]).strip()
+                match = re.fullmatch(rule["pattern"], text)
+                if match:
+                    # 可选单位缺省时取零，例如只有分钟时剩余整小时为零。
+                    value = int(match["value"] or 0)
+                    if "max" not in rule or value <= rule["max"]:
+                        yield dict(hit, label=canonical(rule["label"]), value=value)
 
     def _prepare(self, name, region):
         x, y, x2, y2 = region["roi"]

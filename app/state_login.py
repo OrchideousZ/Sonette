@@ -9,17 +9,14 @@ from __future__ import annotations
 
 """ ************************************import*********************************** """
 import time
-from typing import Any
 from app.registry import register
-from app.state import State, StateError
+from app.state import POPUP_PRIORITY, State, StateError
 
 """ ************************************macro************************************ """
 # 主界面场景名
 MAIN_MENU = "MAIN_MENU"
 # 登录界面上的登录按钮标签
 LOGIN_BUTTON = "System_btn_login"
-# 弹窗的 priority 阈值
-POPUP_PRIORITY = 10
 # 默认登录超时(300秒)
 DEFAULT_TIMEOUT_S = 300.0
 # 无场景时的轮询间隔(0.5秒)
@@ -107,62 +104,4 @@ class LoginState(State):
             f"登录超时({self.timeout_s:.0f}s), 最后停留场景: {reported_scene or '未知'}"
         )
     # end of function "run"
-
-    """ ***********************************************************
-    * Function:    _ensure_game_running
-    * comment:     确认游戏已启动
-    * input:       self-实例本身
-    * output:      null
-    *********************************************************** """
-    def _ensure_game_running(self) -> None:
-        #游戏在前台就继续
-        if self.engine.verify_game():
-            self.logger.info("游戏已在运行")
-            return
-        # 游戏不在前台，拉起游戏
-        # 拉不起来直接抛error
-        self.logger.info("游戏不在前台, 正在启动...")
-        if not self.engine.launch_game():
-            raise StateError("游戏启动失败: 拉起后仍未进入前台")
-    # end of function "_ensure_game_running"
-
-    """ ***********************************************************
-    * Function:    _handle_popup
-    * comment:     弹窗处理
-    * input:       self-实例本身
-    * output:      null
-    *********************************************************** """
-    def _handle_popup(self, scene: dict[str, Any]) -> None:
-        # 从场景定义里取动作类型
-        action = scene.get("action")
-
-        # 点击目标(各种按钮)
-        if action == "click_target":
-            # 取要点击的标签
-            target = str(scene.get("target", ""))
-            # 检到要点击的标签，任务成功
-            if target:
-                self.logger.info("弹窗 %s → 点击 %s", scene["name"], target)
-                self.engine.click_label(target, sleep=1)
-                return
-            #没有检到目标标签，等待0.5s
-            self.logger.warning("弹窗 %s 缺少 target, 忽略", scene["name"])
-            self.sleep(POLL_INTERVAL_S)
-            return
-
-        # 点击位置(签到等界面，要点空白处)
-        if action == "click_pos":
-            # 默认点参考中心
-            pos = scene.get("action_pos", (960, 540))
-            self.logger.info("弹窗 %s → 点击参考坐标 %s", scene["name"], tuple(pos))
-            # 有固定点击位置，点规定的位置
-            self.engine.tap_ref(int(pos[0]), int(pos[1]))
-            # 点击后等待1s
-            self.sleep(1)
-            return
-
-        # 保险逻辑
-        self.logger.warning("弹窗 %s 的 action=%r 不认识, 忽略", scene["name"], action)
-        self.sleep(POLL_INTERVAL_S)
-    # end of function "_handle_popup"
 """ End of File - state_login.py """

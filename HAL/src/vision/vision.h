@@ -177,6 +177,14 @@ struct SonetteVision
 
 namespace sonette::internal
 {
+    struct LetterBoxTransform
+    {
+        int32_t left;
+        int32_t top;
+        float scale_x;
+        float scale_y;
+    };
+
     /***********************************************************
     * Function:    bsHAL_Vision_LoadTflite(TfliteApi* api)
     * comment:     打开 tensorflowlite_c.dll 并解析全部需要的函数
@@ -228,14 +236,13 @@ namespace sonette::internal
         int32_t* out_count);
 
     /***********************************************************
-    * Function:    vsHAL_Vision_FillInput(SonetteVision* vision, const uint8_t* bgr,
+    * Function:    esHAL_Vision_FillInput(SonetteVision* vision, const uint8_t* bgr,
     *                                     int32_t width, int32_t height)
-    * comment:     把任意分辨率的 BGR 原图双线性缩放到模型输入, 转 RGB 后写入张量
+    * comment:     将 BGR 原帧等比缩放并居中补灰边，转 RGB 后写入模型张量
     * input:       vision-视觉句柄，bgr-原图指针，width-原图宽度，height-原图高度
-    * output:      无
-    * note:        行为对齐 cv2.resize(INTER_LINEAR) + BGR2RGB, 与 Sonette 现有 Python 管线一致
+    * output:      当前帧的补边偏移和从有效区域映回原图的比例
     ***********************************************************/
-    void vsHAL_Vision_FillInput(
+    LetterBoxTransform esHAL_Vision_FillInput(
         SonetteVision* vision, const uint8_t* bgr, int32_t width, int32_t height);
 
     /***********************************************************

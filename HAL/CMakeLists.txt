@@ -101,7 +101,7 @@ if (SONETTE_BUILD_TESTS)
     add_test(NAME screencap COMMAND screencap_smoke "$<TARGET_FILE:fake_adb>"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/screencap_4x2.png")
     add_test(NAME vision COMMAND vision_smoke
-        "${CMAKE_CURRENT_SOURCE_DIR}/../models/best_int8.tflite"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../models/Sonette_Vision.tflite"
         "${CMAKE_CURRENT_SOURCE_DIR}/../models/labels.txt")
 
     # Python 用例始终加载此次构建的 DLL，避免被本机的路径覆盖项干扰。

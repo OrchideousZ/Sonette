@@ -1,7 +1,7 @@
 # YOLO 类别名, 行序 = 模型输出的 cls_id
 #
 # 数据来源: Ref/Sonette/models/v1.pt 的 names(pickle 里 66 个名字)。
-# 但 models/best_int8.tflite 的输出是 [1, 72, 2100] -> 68 类, 比名字表多 2 个。
+# 但 models/Sonette_Vision.tflite 的输出是 [1, 72, 2100] -> 68 类, 比名字表多 2 个。
 # 实测: 标题页的 START 按钮被模型判为 cls=19; 若按 v1.pt 原序 19 是 reward_weekly(不合语义),
 #       前面补 2 个占位后 19 -> names[17] = System_btn_login, 与画面完全吻合。
 # 因此本表 = 2 个占位 + v1.pt 的 66 个名字。占位类名的真实含义未知。

@@ -30,5 +30,50 @@
         "priority": 10,
         "action": "click_target",
         "target": "System_btn_shut"
+    },
+    "POPUP_GET_ITEM": {
+        "required_all": ["System_popup_reward"],
+        "priority": 10,
+        "action": "click_pos",
+        "action_pos": [1800, 960]
+    },
+    "WILDERNESS_WELL_GATHER": {
+        "required_all": ["Wilderness_well_gather"],
+        "priority": 0
+    },
+    "WILDERNESS_WELL_FISHING": {
+        "required_all": ["Wilderness_well_remain", "Wilderness_well_produce"],
+        "priority": 0
+    },
+    "WILDERNESS_HALL": {
+        "required_all": ["Wilderness_hall_gather"],
+        "priority": 0
+    },
+    "WILDERNESS_FACTORY": {
+        "required_any": [[
+            "Wilderness_factory_gather", "Wilderness_factory_produce",
+            "Wilderness_factory_product_select", "Wilderness_factory_locate"
+        ]],
+        "priority": 0
+    },
+    "WILDERNESS_WELL": {
+        "required_any": [[
+            "Wilderness_well_locate", "Wilderness_well_remain",
+            "Wilderness_well_time_1", "Wilderness_well_time_2",
+            "Wilderness_well_time_3", "Wilderness_well_time_4"
+        ]],
+        "priority": 0
+    },
+    "WILDERNESS_MAP": {
+        "required_any": [
+            ["System_btn_back", "System_btn_home"],
+            [
+                "Wilderness_hall_locate", "Wilderness_hall_entrance",
+                "Wilderness_well_entrance", "Wilderness_factory_entrance",
+                "Wilderness_bubble_bond"
+            ]
+        ],
+        "forbidden": ["System_btn_enter_wilderness", "System_btn_login"],
+        "priority": 0
     }
 }

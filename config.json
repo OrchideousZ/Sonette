@@ -17,10 +17,14 @@
     },
     "vision": {
         "enabled": true,
-        "model": "models/best_int8.tflite",
+        "model": "models/Sonette_Vision.tflite",
         "labels": "models/labels.txt",
         "conf_threshold": 0.4,
         "iou_threshold": 0.45
+    },
+    "ocr": {
+        "model": "models/Sonette_OCR.tflite",
+        "keys": "models/keys.txt"
     },
     "app": {
         "default_state": "login",

@@ -1,0 +1,26 @@
+{
+    "size": [1280, 720],
+    "scenes": {
+        "WILDERNESS_WELL_FISHING": [
+            {
+                "label": "Wilderness_well_cans",
+                "regions": [[1137, 23, 1211, 47]],
+                "threshold": 0.95,
+                "pattern": "(?P<value>[0-9]{1,2})/20",
+                "max": 20
+            },
+            {
+                "label": "Wilderness_well_refresh_hours",
+                "regions": [[4, 161, 240, 187]],
+                "threshold": 0.95,
+                "pattern": "距好梦井馈赠更新:?(?:(?P<value>[0-9]{1,2})小时(?:[0-5]?[0-9]分钟)?|[0-5]?[0-9]分钟)"
+            },
+            {
+                "label": "Wilderness_well_option",
+                "regions": [[905, 216, 1110, 252], [905, 271, 1110, 307], [905, 325, 1110, 361], [905, 383, 1110, 419]],
+                "threshold": 0.90,
+                "pattern": "打捞(?P<value>[1-4])次-(?P=value)"
+            }
+        ]
+    }
+}

@@ -16,9 +16,10 @@ from pathlib import Path
 
 import numpy as np
 
+from service.config import DEFAULT_CONFIG
 from service.hal import PROJECT_ROOT, SONETTE_ERR_STATE, SONETTE_OK, HalError, _library, _resolve_dll_path
 
-DEFAULT_MODEL_PATH = PROJECT_ROOT / "models" / "best_int8.tflite"
+DEFAULT_MODEL_PATH = PROJECT_ROOT / DEFAULT_CONFIG["vision"]["model"]
 DEFAULT_LABELS_PATH = PROJECT_ROOT / "models" / "labels.txt"
 
 #: 单帧最多接收的框数; 超出的会被 HAL 截断

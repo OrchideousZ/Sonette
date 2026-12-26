@@ -36,14 +36,24 @@ DEFAULT_CONFIG: dict[str, Any] = {
     },
     "vision": {
         "enabled": True,
-        "model": "models/best_int8.tflite",  # 相对路径以项目根为准
+        "model": "models/Sonette_Vision.tflite",  # 相对路径以项目根为准
         "labels": "models/labels.txt",
         "conf_threshold": 0.4,
         "iou_threshold": 0.45,
     },
+    "ocr": {
+        "model": "models/Sonette_OCR.tflite",
+        "keys": "models/keys.txt",
+    },
     "app": {
         "default_state": "login",
         "login_timeout_s": 300,
+        "wilderness_timeout_s": 300,
+    },
+    "wilderness": {
+        "fish_well": True,
+        "gather_factory": True,
+        "deliver_orders": False,
     },
     "lang": "cn",  # 多语言架构: cn / en / jp / kr / tw
     "log": {
