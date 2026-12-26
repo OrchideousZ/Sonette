@@ -123,6 +123,13 @@ int32_t main(int32_t argc, char** argv)
         return 0;
     }
 
+    /* 焦点行之后的包名不能参与前台判定。 */
+    if (contains(joined, "dumpsys window"))
+    {
+        emit("mCurrentFocus=Window{org.example.mock/.Main}\r\nWindow{org.example.background/.Other}\r\n");
+        return 0;
+    }
+
     /* 拉起应用 */
     if (contains(joined, "monkey"))
     {

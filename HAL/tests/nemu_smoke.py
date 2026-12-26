@@ -25,6 +25,13 @@ def main(adb, sdk):
         with Control(serial="127.0.0.1:16448", adb_path=str(shell / "adb.exe")) as device:
             device.set_screencap_method(3)
             assert device.screencap() == (bytes(range(1, 13)), 2, 2)
+            # 初始 wm size 为 1280×720，实际帧为 2×2。参考系中心应落在 (1, 1)。
+            device.set_humanize(False, 0)
+            device.tap_ref(960, 540)
+            assert device.is_app_running("org.example.mock")
+            assert device.is_app_foreground("org.example.mock")
+            assert not device.is_app_foreground("org.example.background")
+            device.launch_app("org.example.mock")
             try:
                 device.screencap()
             except HalError as error:
@@ -32,6 +39,11 @@ def main(adb, sdk):
             else:
                 raise AssertionError("未拒绝截图期间变化的分辨率")
             assert device.screencap() == (bytes(range(1, 13)), 2, 2)
+        log = (root / "adb.log").read_text(encoding="utf-8").splitlines()
+        assert [line for line in log if line.startswith("[stdin]")] == ["[stdin] input tap 1 1"]
+        commands = [line for line in log if " shell " in line]
+        assert commands and all(line.startswith("[args] -s 127.0.0.1:16448 shell ") for line in commands)
+        assert any("shell monkey -p org.example.mock " in line for line in commands)
         print("MuMu IPC mock PASS")
 
 

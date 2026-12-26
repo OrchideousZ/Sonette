@@ -5,8 +5,9 @@
  * Model:   Sonette
  * Version: Ver0.00
 ********************************************************************************* """
-""" ************************************import*********************************** """
 from __future__ import annotations
+
+""" ************************************import*********************************** """
 import time
 from typing import Any
 from app.registry import register

@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <vector>
 /* User */
-#include "interface.h"
+#include "sonette/vision.h"
 
 
 /********************************static functions********************************/
@@ -75,7 +75,7 @@ extern "C"
         {
             return SONETTE_ERR_INVALID_ARG;
         }
-        
+
         /* 仅用于小范围 UI 搜索。每个位置计算去均值的归一化互相关 */
         try
         {
@@ -121,7 +121,7 @@ extern "C"
                     const double var = sq - sum / dSum_Template_Pixels * sum;
                     if (var <= 0) continue;
                     const double sim = (dot - sum / dSum_Template_Pixels * lSum_Template_Pixels_Gray) / std::sqrt(var * var_t);
-                    
+
                     /* 寻找最佳匹配窗口 */
                     if (sim > *score)
                     {

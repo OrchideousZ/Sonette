@@ -9,13 +9,14 @@
 #define __SONETTE_HAL_INTERNAL_VISION_H__
 
 /*************************************include************************************/
-#include <chrono>
+/* Standard */
+#include <cstddef>
 #include <cstdint>
 #include <mutex>
 #include <string>
 #include <vector>
-
-#include "../interface.h"
+/* User */
+#include "sonette/vision.h"
 
 /*
  * 一、为什么不 include TensorFlow Lite 的头文件
@@ -148,72 +149,76 @@ struct SonetteVision
 
     std::mutex mutex;
 
+    /***********************************************************
+    * Function:    vsHAL_Vision_SetOk()
+    * comment:     清除上一次错误
+    * input:       无
+    * output:      无
+    ***********************************************************/
     void vsHAL_Vision_SetOk()
     {
         status = SONETTE_OK;
         error.clear();
-    }
+    }   /* end of function "vsHAL_Vision_SetOk" */
 
-    int32_t u8sHAL_Vision_SetError(int32_t code, const std::string& message)
+    /***********************************************************
+    * Function:    s32sHAL_Vision_SetError(int32_t code, const std::string& message)
+    * comment:     保存失败状态与描述
+    * input:       code-状态码，message-错误描述
+    * output:      传入的状态码
+    ***********************************************************/
+    int32_t s32sHAL_Vision_SetError(int32_t code, const std::string& message)
     {
         status = code;
         error = message;
         return code;
-    }
+    }   /* end of function "s32sHAL_Vision_SetError" */
 };
 
 namespace sonette::internal
 {
-
     /***********************************************************
     * Function:    bsHAL_Vision_LoadTflite(TfliteApi* api)
-    * comment:     运行时加载 tensorflowlite_c.dll 并解析全部函数指针
-    * input:       api函数表出参
+    * comment:     打开 tensorflowlite_c.dll 并解析全部需要的函数
+    * input:       api-函数表输出指针
     * output:      true 表示全部解析成功
+    * note:        DLL 由系统搜索顺序查找(可执行文件目录 → 当前目录 → PATH)
     ***********************************************************/
     bool bsHAL_Vision_LoadTflite(TfliteApi* api);
 
     /***********************************************************
     * Function:    vsHAL_Vision_FreeTflite(TfliteApi* api)
     * comment:     释放 TFLite 动态库句柄
-    * input:       api函数表
+    * input:       api-待清空的函数表指针
     * output:      无
     ***********************************************************/
     void vsHAL_Vision_FreeTflite(TfliteApi* api);
 
     /***********************************************************
-    * Function:    bsHAL_Vision_ReadFile(const char* path, std::vector<char>* out)
-    * comment:     按 UTF-8 路径读整个文件(内部用宽字符 API, 支持中文路径)
-    * input:       path路径, out内容出参
-    * output:      true 表示读取成功
-    ***********************************************************/
-    bool bsHAL_Vision_ReadFile(const char* path, std::vector<char>* out);
-
-    /***********************************************************
     * Function:    bsHAL_Vision_LoadLabels(const char* path, std::vector<std::string>* out)
-    * comment:     逐行读取类别名(忽略空行与 # 注释行)
-    * input:       path路径, out类别名出参
+    * comment:     逐行读类别名; 忽略空行和以 # 开头的注释行
+    * input:       path-标签文件路径，out-类别名列表输出指针
     * output:      true 表示读取成功且至少有一个类别
     ***********************************************************/
     bool bsHAL_Vision_LoadLabels(const char* path, std::vector<std::string>* out);
 
     /***********************************************************
-    * Function:    u8sHAL_Vision_InitModel(SonetteVision* vision, const char* model_path)
-    * comment:     建解释器, 读完输入/输出张量的类型与量化参数
-    * input:       vision对象, model_path模型路径
+    * Function:    s32sHAL_Vision_InitModel(SonetteVision* vision, const char* model_path)
+    * comment:     读模型 → 建解释器 → 分配张量 → 记录输入输出类型与量化参数
+    * input:       vision-视觉句柄，model_path-模型文件路径
     * output:      SONETTE_OK 或错误码
     ***********************************************************/
-    int32_t u8sHAL_Vision_InitModel(SonetteVision* vision, const char* model_path);
+    int32_t s32sHAL_Vision_InitModel(SonetteVision* vision, const char* model_path);
 
     /***********************************************************
-    * Function:    u8sHAL_Vision_Detect(SonetteVision* vision, const uint8_t* bgr,
+    * Function:    s32sHAL_Vision_Detect(SonetteVision* vision, const uint8_t* bgr,
     *                                   int32_t width, int32_t height, float* out_boxes,
     *                                   int32_t max_boxes, int32_t* out_count)
-    * comment:     预处理(缩放到模型输入) → 推理 → 解析 → NMS, 结果按 [x1,y1,x2,y2,conf,cls]
-    * input:       vision对象, bgr原图, 宽高, 输出缓冲与容量
-    * output:      SONETTE_OK 或错误码; 框数为 0 也是成功
+    * comment:     预处理 → 推理 → 按输出维度分流解析
+    * input:       vision-视觉句柄，bgr-原图指针，width-原图宽度，height-原图高度，out_boxes-检测框输出缓冲区，max_boxes-可容纳框数，out_count-实际框数输出指针
+    * output:      SONETTE_OK 或错误码
     ***********************************************************/
-    int32_t u8sHAL_Vision_Detect(
+    int32_t s32sHAL_Vision_Detect(
         SonetteVision* vision,
         const uint8_t* bgr,
         int32_t width,
@@ -222,6 +227,36 @@ namespace sonette::internal
         int32_t max_boxes,
         int32_t* out_count);
 
-} // namespace sonette::internal
+    /***********************************************************
+    * Function:    vsHAL_Vision_FillInput(SonetteVision* vision, const uint8_t* bgr,
+    *                                     int32_t width, int32_t height)
+    * comment:     把任意分辨率的 BGR 原图双线性缩放到模型输入, 转 RGB 后写入张量
+    * input:       vision-视觉句柄，bgr-原图指针，width-原图宽度，height-原图高度
+    * output:      无
+    * note:        行为对齐 cv2.resize(INTER_LINEAR) + BGR2RGB, 与 Sonette 现有 Python 管线一致
+    ***********************************************************/
+    void vsHAL_Vision_FillInput(
+        SonetteVision* vision, const uint8_t* bgr, int32_t width, int32_t height);
+
+    /***********************************************************
+    * Function:    s32sHAL_Vision_DecodeFlat(SonetteVision* vision, float* out_boxes,
+    *                                       int32_t max_boxes, int32_t* out_count)
+    * comment:     解析 (N,6) 形状的输出(部分导出的模型直接给 [x1,y1,x2,y2,conf,cls])
+    * input:       vision-视觉句柄，out_boxes-检测框输出缓冲区，max_boxes-可容纳框数，out_count-实际框数输出指针
+    * output:      SONETTE_OK 或错误码
+    ***********************************************************/
+    int32_t s32sHAL_Vision_DecodeFlat(
+        SonetteVision* vision, float* out_boxes, int32_t max_boxes, int32_t* out_count);
+
+    /***********************************************************
+    * Function:    s32sHAL_Vision_DecodeYolo(SonetteVision* vision, float* out_boxes,
+    *                                       int32_t max_boxes, int32_t* out_count)
+    * comment:     解析 (1, 4+C, N) 形状的 YOLO 原生输出: 取最大类别分 → 置信度过滤 → NMS
+    * input:       vision-视觉句柄，out_boxes-检测框输出缓冲区，max_boxes-可容纳框数，out_count-实际框数输出指针
+    * output:      SONETTE_OK 或错误码
+    ***********************************************************/
+    int32_t s32sHAL_Vision_DecodeYolo(
+        SonetteVision* vision, float* out_boxes, int32_t max_boxes, int32_t* out_count);
+}   /* namespace sonette::internal */
 
 #endif /* __SONETTE_HAL_INTERNAL_VISION_H__ */

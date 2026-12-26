@@ -1,6 +1,6 @@
 /*********************************************************************************
  * File:    image.cpp
- * Brief:   HAL 内部实现 —— PNG 解码(WIC)
+ * Brief:   WIC PNG 解码与 Android RAW 帧转换
  * Language:CPP
  * Model:   Sonette
  * Version: Ver0.00
@@ -8,27 +8,11 @@
 /*************************************include************************************/
 /* Standard */
 #include <cstring>
-#include <vector>
-#include <cstdint>
 #include <windows.h>
 #include <objbase.h>
 #include <wincodec.h>
 /* User */
-#include "image.h"
-
-
-/**************************************macro*************************************/
-#if !defined(_WIN32)
-#  error "HAL: 图像模块当前仅实现 Windows 后端"
-#endif
-
-#ifndef NOMINMAX
-#  define NOMINMAX
-#endif
-#ifndef WIN32_LEAN_AND_MEAN
-#  define WIN32_LEAN_AND_MEAN
-#endif
-
+#include "common/image.h"
 
 /********************************static functions********************************/
 namespace
@@ -36,7 +20,7 @@ namespace
     /***********************************************************
     * Function:    bsHAL_Image_CreateStream(const uint8_t* data, size_t size, IStream** out)
     * comment:     把内存字节包成一个 COM IStream, 供 WIC 解码器读取
-    * input:       data字节, size长度, out流对象出参
+    * input:       data-输入字节指针，size-输入长度，out-流对象输出指针
     * output:      true 表示创建成功
     ***********************************************************/
     bool bsHAL_Image_CreateStream(const uint8_t* data, size_t size, IStream** out)
@@ -58,9 +42,22 @@ namespace
 
         /* 第二个参数 TRUE 表示流对象负责释放这块内存 */
         return SUCCEEDED(::CreateStreamOnHGlobal(memory, TRUE, out));
-    }
+    }   /* end of function "bsHAL_Image_CreateStream" */
+
+    /***********************************************************
+    * Function:    u32sHAL_Image_ReadU32(const uint8_t* p)
+    * comment:     小端读 32 位(Android screencap 头是小端)
+    * input:       p-四字节帧头字段的起始指针
+    * output:      读出的值
+    ***********************************************************/
+    uint32_t u32sHAL_Image_ReadU32(const uint8_t* p)
+    {
+        return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) |
+               (static_cast<uint32_t>(p[2]) << 16) | (static_cast<uint32_t>(p[3]) << 24);
+    }   /* end of function "u32sHAL_Image_ReadU32" */
 }   /* namespace */
 
+/********************************global interface********************************/
 namespace sonette::internal
 {
     /***********************************************************
@@ -68,7 +65,7 @@ namespace sonette::internal
     *                                   int32_t* width, int32_t* height,
     *                                   std::vector<uint8_t>* bgr)
     * comment:     用 WIC 把 PNG 解码成 24bpp BGR
-    * input:       data图像字节, size字节数, width/height尺寸出参, bgr像素出参
+    * input:       data-输入字节指针，size-输入长度，width-宽度输出指针，height-高度输出指针，bgr-像素数组输出指针
     * output:      true 表示解码成功
     * note:        COM 若已被别的线程按其他模式初始化过(RPC_E_CHANGED_MODE), 这里直接复用
     ***********************************************************/
@@ -179,26 +176,14 @@ namespace sonette::internal
             ::CoUninitialize();
         }
         return ok;
-    }
-
-    /***********************************************************
-    * Function:    u32sHAL_Image_ReadU32(const uint8_t* p)
-    * comment:     小端读 32 位(Android screencap 头是小端)
-    * input:       4 字节指针
-    * output:      读出的值
-    ***********************************************************/
-    static uint32_t u32sHAL_Image_ReadU32(const uint8_t* p)
-    {
-        return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) |
-               (static_cast<uint32_t>(p[2]) << 16) | (static_cast<uint32_t>(p[3]) << 24);
-    }
+    }   /* end of function "bsHAL_Image_DecodePng" */
 
     /***********************************************************
     * Function:    bsHAL_Image_DecodeRawScreencap(const uint8_t* data, size_t size,
     *                                            int32_t* width, int32_t* height,
     *                                            std::vector<uint8_t>* bgr)
     * comment:     解析 screencap 原始帧头并把像素转成 24bpp BGR
-    * input:       data原始字节, size长度, width/height尺寸出参, bgr像素出参
+    * input:       data-输入字节指针，size-输入长度，width-宽度输出指针，height-高度输出指针，bgr-像素数组输出指针
     * output:      true 表示解析成功
     * note:        头为 width, height, format，部分设备附加一个色彩空间字段
     ***********************************************************/
@@ -277,5 +262,5 @@ namespace sonette::internal
         *width = static_cast<int32_t>(raw_width);
         *height = static_cast<int32_t>(raw_height);
         return true;
-    }
+    }   /* end of function "bsHAL_Image_DecodeRawScreencap" */
 }   /* namespace sonette::internal */

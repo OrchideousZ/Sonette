@@ -12,7 +12,7 @@
 #include <vector>
 #include <cstdint>
 
-#include "interface.h"
+#include "sonette/hal.h"
 
 /*
  * 用法: screencap_smoke.exe <fake_adb 路径> <测试 PNG 路径>
@@ -115,6 +115,8 @@ int32_t main(int32_t argc, char** argv)
     int32_t code = s32gHAL_Device_Screencap(handle, nullptr, 0, &width, &height);
     std::printf("png probe = %d, %dx%d\n", code, width, height);
     check(code == SONETTE_OK && width == 4 && height == 2, "PNG 通道查询尺寸得到 4x2");
+    check(s32gHAL_Device_GetWidth(handle) == 4 && s32gHAL_Device_GetHeight(handle) == 2,
+          "PNG 真实尺寸覆盖 wm size");
 
     std::vector<uint8_t> png_pixels(static_cast<size_t>(width) * height * 3, 0);
     code = s32gHAL_Device_Screencap(
@@ -145,6 +147,8 @@ int32_t main(int32_t argc, char** argv)
     std::printf("raw       = %d, %dx%d\n", code, width, height);
     check(code == SONETTE_OK, "Raw 通道取像素成功");
     check(width == 1280 && height == 720, "Raw 通道尺寸与 wm size 一致");
+    check(s32gHAL_Device_GetWidth(handle) == 1280 && s32gHAL_Device_GetHeight(handle) == 720,
+          "切换到 RAW 后同步更新设备尺寸");
     if (code == SONETTE_OK)
     {
         check(

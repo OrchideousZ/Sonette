@@ -1,0 +1,43 @@
+/*********************************************************************************
+ * File:    capture_state.h
+ * Brief:   每个控制器独占的截图缓存和通道状态
+ * Language:CPP
+ * Model:   Sonette
+ * Version: Ver0.00
+*********************************************************************************/
+#ifndef SONETTE_SRC_CAPTURE_CAPTURE_STATE_H
+#define SONETTE_SRC_CAPTURE_CAPTURE_STATE_H
+
+/*************************************include************************************/
+/* Standard */
+#include <memory>
+#include <vector>
+/* User */
+#include "sonette/device.h"
+
+namespace sonette::internal
+{
+    struct NemuSession;
+
+    /***********************************************************
+    * Function:    vsHAL_Nemu_Destroy(NemuSession* session)
+    * comment:     断开 IPC 并释放 SDK
+    * input:       session-独占会话指针
+    * output:      无
+    ***********************************************************/
+    void vsHAL_Nemu_Destroy(NemuSession* session);
+
+    struct CaptureState
+    {
+        int32_t method = SONETTE_CAPTURE_AUTO;
+        int32_t active_method = SONETTE_CAPTURE_PNG;
+        bool resolved = false;
+        int32_t cost_ms = 0;
+        std::vector<uint8_t> bgr;  /* 连续 BGR24，每行 width * 3 字节 */
+        int32_t width = 0;
+        int32_t height = 0;
+        std::unique_ptr<NemuSession, decltype(&vsHAL_Nemu_Destroy)> nemu{nullptr, vsHAL_Nemu_Destroy};
+    };
+}   /* namespace sonette::internal */
+
+#endif /* SONETTE_SRC_CAPTURE_CAPTURE_STATE_H */

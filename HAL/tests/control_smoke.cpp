@@ -159,7 +159,10 @@ int32_t main(int32_t argc, char** argv)
 
     /* ── 点击 ─────────────────────────────────────────────── */
     check(s32gHAL_Click_TapPoint(handle, 100, 200) == SONETTE_OK, "tap_px 返回成功");
+    /* 单独验证框内采样，避免中心区域边缘的点被二次抖动移出断言范围。 */
+    check(s32gHAL_Device_SetHumanize(handle, 0, 0) == SONETTE_OK, "框内采样前关闭抖动");
     check(s32gHAL_Click_TapBox(handle, 600, 300, 700, 400) == SONETTE_OK, "tap_box_px 返回成功");
+    check(s32gHAL_Device_SetHumanize(handle, 1, 2) == SONETTE_OK, "恢复默认抖动");
     check(s32gHAL_Click_TapPoint_Ref(handle, 960, 540) == SONETTE_OK, "tap_ref 返回成功");
     check(s32gHAL_Click_LongPress(handle, 320, 240, 800) == SONETTE_OK, "long_press_px 返回成功");
 
@@ -259,6 +262,13 @@ int32_t main(int32_t argc, char** argv)
     {
         check(false, "关闭拟人化后的 tap 命令格式正确");
     }
+
+    /* 指定设备不存在时应保留可查询的失败句柄，不能把输入发给默认设备。 */
+    handle = pgHAL_Create_Controller("MISSING", argv[1]);
+    check(s32gHAL_Device_GetLastStatus(handle) == SONETTE_ERR_NO_DEVICE, "拒绝不存在的序列号");
+    check(s32gHAL_Click_TapPoint(handle, 1, 2) == SONETTE_ERR_STATE, "未就绪句柄拒绝输入");
+    vgHAL_Destroy_Controller(handle);
+    check(read_commands().size() == commands.size(), "初始化失败未发送任何输入");
 
     for (const char* flag : {"FAKE_SHELL_ERROR", "FAKE_SHELL_DROP", "FAKE_SHELL_TIMEOUT"})
     {

@@ -4,7 +4,17 @@ __pycache__/
 .venv/
 venv/
 
-# HAL 构建中间文件(编译产物 sonette_control.dll 需要入库, 见 docs/architecture.md §8)
+# Codex 本地配置、各层规约与项目文档
+/.codex/
+/.agents/
+AGENTS.md
+AGENT.md
+agents.md
+agent.md
+/docs/
+/doc/
+
+# HAL 构建中间文件(编译产物 sonette_control.dll 需要入库)
 HAL/build/
 HAL/bin/*.dll.a
 HAL/bin/*.exp

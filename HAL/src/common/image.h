@@ -9,6 +9,7 @@
 #define __SONETTE_HAL_INTERNAL_IMAGE_H__
 
 /*************************************include************************************/
+/* Standard */
 #include <cstddef>
 #include <vector>
 #include <cstdint>
@@ -28,9 +29,10 @@ namespace sonette::internal
     * Function:    bsHAL_Image_DecodePng(const uint8_t* data, size_t size,
     *                                   int32_t* width, int32_t* height,
     *                                   std::vector<uint8_t>* bgr)
-    * comment:     PNG 内存流 → 24bpp BGR, 行紧密排列(stride = width * 3)
-    * input:       data图像字节, size字节数, width/height尺寸出参, bgr像素出参
+    * comment:     用 WIC 把 PNG 解码成 24bpp BGR
+    * input:       data-输入字节指针，size-输入长度，width-宽度输出指针，height-高度输出指针，bgr-像素数组输出指针
     * output:      true 表示解码成功
+    * note:        COM 若已被别的线程按其他模式初始化过(RPC_E_CHANGED_MODE), 这里直接复用
     ***********************************************************/
     bool bsHAL_Image_DecodePng(
         const uint8_t* data,
@@ -43,10 +45,10 @@ namespace sonette::internal
     * Function:    bsHAL_Image_DecodeRawScreencap(const uint8_t* data, size_t size,
     *                                            int32_t* width, int32_t* height,
     *                                            std::vector<uint8_t>* bgr)
-    * comment:     `screencap`(不带 -p) 的原始帧: 12 或 16 字节头 [w,h,format,可选色彩空间] + 像素, 转成 24bpp BGR
-    * input:       data原始字节, size长度, width/height尺寸出参, bgr像素出参
+    * comment:     解析 screencap 原始帧头并把像素转成 24bpp BGR
+    * input:       data-输入字节指针，size-输入长度，width-宽度输出指针，height-高度输出指针，bgr-像素数组输出指针
     * output:      true 表示解析成功
-    * note:        支持的 format: 1=RGBA_8888, 2=RGBX_8888, 3=RGB_888, 4=RGB_565
+    * note:        头为 width, height, format，部分设备附加一个色彩空间字段
     ***********************************************************/
     bool bsHAL_Image_DecodeRawScreencap(
         const uint8_t* data,

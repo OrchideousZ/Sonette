@@ -5,8 +5,9 @@
  * Model:   Sonette
  * Version: Ver0.00
 ********************************************************************************* """
-""" ************************************import*********************************** """
 from __future__ import annotations
+
+""" ************************************import*********************************** """
 import logging
 from abc import ABC, abstractmethod
 from service.engine import Engine
