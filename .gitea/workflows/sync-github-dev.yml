@@ -1,0 +1,47 @@
+name: 同步 dev 到 GitHub
+
+on:
+  push:
+    branches:
+      - dev
+
+jobs:
+  sync:
+    if: ${{ gitea.event.deleted != true }}
+    runs-on: sonette-sync
+    steps:
+      - name: 同步 Gitea 提交到 GitHub dev
+        shell: bash
+        env:
+          SOURCE_SERVER_URL: ${{ gitea.server_url }}
+          SOURCE_REPOSITORY: ${{ gitea.repository }}
+          SOURCE_SHA: ${{ gitea.sha }}
+          SOURCE_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          SONETTE_PUSH_TOKEN: ${{ secrets.SONETTE_PUSH_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          if [ -z "$SONETTE_PUSH_TOKEN" ]; then
+            echo '请在 Gitea 仓库的 Actions Secrets 中设置 SONETTE_PUSH_TOKEN。' >&2
+            exit 1
+          fi
+
+          source_url="${SOURCE_SERVER_URL%/}/${SOURCE_REPOSITORY}.git"
+          target_url='https://github.com/OrchideousZ/Sonette.git'
+          sync_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$sync_dir"' EXIT
+
+          # 使用临时裸仓库，避免把项目文件展开到服务器磁盘。
+          git init --bare --quiet "$sync_dir"
+          auth="$(printf 'x-access-token:%s' "$SOURCE_TOKEN" | base64 | tr -d '\r\n')"
+          export SYNC_AUTH_HEADER="Authorization: Basic $auth"
+          git -C "$sync_dir" --config-env="http.${source_url}.extraHeader=SYNC_AUTH_HEADER" \
+            fetch --no-tags "$source_url" refs/heads/dev
+
+          # 推送本次事件对应的提交，避免推送已被改写的分支。
+          git -C "$sync_dir" merge-base --is-ancestor "$SOURCE_SHA" FETCH_HEAD
+          auth="$(printf 'x-access-token:%s' "$SONETTE_PUSH_TOKEN" | base64 | tr -d '\r\n')"
+          export SYNC_AUTH_HEADER="Authorization: Basic $auth"
+          git -C "$sync_dir" -c pack.threads=1 \
+            --config-env="http.${target_url}.extraHeader=SYNC_AUTH_HEADER" \
+            push --no-follow-tags "$target_url" "${SOURCE_SHA}:refs/heads/dev"
