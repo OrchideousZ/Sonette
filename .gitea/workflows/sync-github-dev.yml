@@ -28,20 +28,26 @@ jobs:
 
           source_url="${SOURCE_SERVER_URL%/}/${SOURCE_REPOSITORY}.git"
           target_url='https://github.com/OrchideousZ/Sonette.git'
+          umask 077
           sync_dir="$(mktemp -d)"
           trap 'rm -rf -- "$sync_dir"' EXIT
+          auth_config="$sync_dir/http-auth.conf"
+
+          # 兼容旧版 Git，避免把凭据放到 Git 命令行参数中。
+          write_auth_config() {
+            local auth
+            auth="$(printf 'x-access-token:%s' "$2" | base64 | tr -d '\r\n')"
+            printf '[http "%s"]\n\textraHeader = Authorization: Basic %s\n' "$1" "$auth" > "$auth_config"
+          }
 
           # 使用临时裸仓库，避免把项目文件展开到服务器磁盘。
           git init --bare --quiet "$sync_dir"
-          auth="$(printf 'x-access-token:%s' "$SOURCE_TOKEN" | base64 | tr -d '\r\n')"
-          export SYNC_AUTH_HEADER="Authorization: Basic $auth"
-          git -C "$sync_dir" --config-env="http.${source_url}.extraHeader=SYNC_AUTH_HEADER" \
+          write_auth_config "$source_url" "$SOURCE_TOKEN"
+          git -C "$sync_dir" -c "include.path=$auth_config" \
             fetch --no-tags "$source_url" refs/heads/dev
 
           # 推送本次事件对应的提交，避免推送已被改写的分支。
           git -C "$sync_dir" merge-base --is-ancestor "$SOURCE_SHA" FETCH_HEAD
-          auth="$(printf 'x-access-token:%s' "$SONETTE_PUSH_TOKEN" | base64 | tr -d '\r\n')"
-          export SYNC_AUTH_HEADER="Authorization: Basic $auth"
-          git -C "$sync_dir" -c pack.threads=1 \
-            --config-env="http.${target_url}.extraHeader=SYNC_AUTH_HEADER" \
+          write_auth_config "$target_url" "$SONETTE_PUSH_TOKEN"
+          git -C "$sync_dir" -c "include.path=$auth_config" -c pack.threads=1 \
             push --no-follow-tags "$target_url" "${SOURCE_SHA}:refs/heads/dev"
