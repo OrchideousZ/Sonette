@@ -1,9 +1,11 @@
 /*********************************************************************************
- * File:    application.cpp
- * Brief:   查询前台与运行状态、启动应用
- * Language:CPP
- * Model:   Sonette
- * Version: Ver0.00
+ * File     : application.cpp
+ * Brief    : 查询前台与运行状态、启动应用
+ * Language : CPP
+ * Model    : Sonette
+ * Version  : Ver0.00
+ * Author   : Orchideous
+ * Date     : 26/12/29
 *********************************************************************************/
 /*************************************include************************************/
 /* Standard */
@@ -18,7 +20,9 @@
 /********************************static functions********************************/
 namespace
 {
+    /* 启动游戏超时时间15s */
     constexpr uint32_t u32sHAL_App_TimeoutMs = 15000;
+    /* 前台查询超时时间 */
     constexpr uint32_t u32sHAL_App_ForegroundTimeoutMs = 10000;
 }   /* namespace */
 
@@ -26,15 +30,14 @@ namespace
 namespace sonette::internal
 {
     /***********************************************************
-    * Function:    s32sHAL_Device_IsAppForeground(SonetteInput* input, const char* package)
-    * comment:     解析 dumpsys window 的 mCurrentFocus, 判断目标包名是否在前台
-    * input:       input-已加锁的控制器，package-应用包名指针
-    * output:      1 在前台 / 0 不在前台 / 负数为错误码
-    * note:        不用 `dumpsys | grep` —— 管道经 adb 两层引号传递会被远端 shell 误解析;
-    *              直接取整段 dumpsys 在本地按行找, 只跑一次(登录前判定), 开销可接受
+    * Function  : s32sHAL_Device_IsAppForeground(SonetteInput* input, const char* package)
+    * comment   : 解析dumpsys window的mCurrentFocus, 判断目标包名是否在前台
+    * input     : input-已加锁的控制器，package-应用包名指针
+    * output    : 1 在前台 / 0 不在前台 / 负数为错误码
     ***********************************************************/
     int32_t s32sHAL_Device_IsAppForeground(SonetteInput* input, const char* package)
     {
+        /* 未输入目标包名返回参数错误 */
         if (package == nullptr || *package == '\0')
         {
             return SONETTE_ERR_INVALID_ARG;
@@ -42,18 +45,20 @@ namespace sonette::internal
 
         std::string output;
         std::string error;
+        /* 获取当前包名 */
         const int32_t exit_code = s32sHAL_Adb_Run(
             input->adb, L"shell dumpsys window", u32sHAL_App_ForegroundTimeoutMs, output, error);
-
+        /* 包名获取失败 */
         if (exit_code < 0)
         {
             return input->s32sHAL_Device_SetError(exit_code == SONETTE_ERR_TIMEOUT ? SONETTE_ERR_TIMEOUT : SONETTE_ERR_IO,
                 "dumpsys window 执行失败: " + error);
         }
-
+        /* 截取mCurrentFocus所在行 */
         const size_t focus_pos = output.find("mCurrentFocus");
         if (focus_pos == std::string::npos)
         {
+            input->vsHAL_Device_SetOk();
             return 0;
         }
         size_t line_end = output.find('\n', focus_pos);
@@ -67,12 +72,11 @@ namespace sonette::internal
     }   /* end of function "s32sHAL_Device_IsAppForeground" */
 
     /***********************************************************
-    * Function:    s32sHAL_Device_IsAppRunning(SonetteInput* input, const char* package)
-    * comment:     用 pidof 判断进程是否在跑
-    * input:       input-已加锁的控制器，package-应用包名指针
-    * output:      1 在运行 / 0 没运行 / 负数为错误码
-    * note:        pidof 找不到进程时退出码是 1, 这属于"没运行"而不是错误;
-    *              刻意不用 `dumpsys | grep` —— 经 adb 两层引号传递后管道会被远端 shell 误解析
+    * Function  : s32sHAL_Device_IsAppRunning(SonetteInput* input, const char* package)
+    * comment   : 用pidof判断进程是否在跑
+    * input     : input-已加锁的控制器，package-应用包名指针
+    * output    : 1在运行 / 0没运行 / 负数为错误码
+    * note      : pidof找不到进程时退出码是1, 这属于"没运行"而不是错误;
     ***********************************************************/
     int32_t s32sHAL_Device_IsAppRunning(SonetteInput* input, const char* package)
     {
@@ -92,20 +96,20 @@ namespace sonette::internal
             return input->s32sHAL_Device_SetError(exit_code == SONETTE_ERR_TIMEOUT ? SONETTE_ERR_TIMEOUT : SONETTE_ERR_IO,
                 "pidof 执行失败: " + error);
         }
+        input->vsHAL_Device_SetOk();
         if (exit_code != 0)
         {
             /* pidof 用非 0 退出码表示"没有这个进程" */
-            input->vsHAL_Device_SetOk();
             return 0;
         }
         return output.find_first_not_of(" \t\r\n") != std::string::npos ? 1 : 0;
     }   /* end of function "s32sHAL_Device_IsAppRunning" */
 
     /***********************************************************
-    * Function:    s32sHAL_Device_LaunchApp(SonetteInput* input, const char* package)
-    * comment:     monkey -p <pkg> -c android.intent.category.LAUNCHER 1 拉起应用
-    * input:       input-已加锁的控制器，package-应用包名指针
-    * output:      SONETTE_OK 或错误码
+    * Function  : s32sHAL_Device_LaunchApp(SonetteInput* input, const char* package)
+    * comment   : 拉起应用
+    * input     : input-已加锁的控制器，package-应用包名指针
+    * output    : SONETTE_OK 或错误码
     ***********************************************************/
     int32_t s32sHAL_Device_LaunchApp(SonetteInput* input, const char* package)
     {

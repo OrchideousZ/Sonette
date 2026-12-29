@@ -1,12 +1,14 @@
 /*********************************************************************************
- * File:    capture_state.h
- * Brief:   每个控制器独占的截图缓存和通道状态
- * Language:CPP
- * Model:   Sonette
- * Version: Ver0.00
+ * File     : capture_state.h
+ * Brief    : 每个控制器独占的截图缓存和通道状态
+ * Language : CPP
+ * Model    : Sonette-HAL
+ * Version  : Ver0.00
+ * Author   : Orchideous
+ * Date     : 26/12/29
 *********************************************************************************/
-#ifndef SONETTE_SRC_CAPTURE_CAPTURE_STATE_H
-#define SONETTE_SRC_CAPTURE_CAPTURE_STATE_H
+#ifndef __SONETTE_HAL_CAPTURE_CAPTURE_STATE_H__
+#define __SONETTE_HAL_CAPTURE_CAPTURE_STATE_H__
 
 /*************************************include************************************/
 /* Standard */
@@ -16,15 +18,17 @@
 /* User */
 #include "sonette/device.h"
 
+
+/************************************functions***********************************/
 namespace sonette::internal
 {
     struct NemuSession;
 
     /***********************************************************
-    * Function:    vsHAL_Nemu_Destroy(NemuSession* session)
-    * comment:     断开 IPC 并释放 SDK
-    * input:       session-独占会话指针
-    * output:      无
+    * Function  : vsHAL_Nemu_Destroy(NemuSession* session)
+    * comment   : 断开 IPC 并释放 SDK
+    * input     : session-独占会话指针
+    * output    : null
     ***********************************************************/
     void vsHAL_Nemu_Destroy(NemuSession* session);
 
@@ -41,4 +45,5 @@ namespace sonette::internal
     };
 }   /* namespace sonette::internal */
 
-#endif /* SONETTE_SRC_CAPTURE_CAPTURE_STATE_H */
+#endif /* __SONETTE_HAL_CAPTURE_CAPTURE_STATE_H__ */
+/* end of file "capture_state.h" */
