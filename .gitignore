@@ -38,6 +38,7 @@ tests/
 .idea/
 *.swp
 .pdev/
+.pany/
 
 # 系统
 Thumbs.db

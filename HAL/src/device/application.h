@@ -2,7 +2,7 @@
  * File     : application.h
  * Brief    : 应用进程与前台状态
  * Language : CPP
- * Model    : Sonette
+ * Model    : Sonette-HAL
  * Version  : Ver0.00
  * Author   : Orchideous
  * Date     : 26/12/29
@@ -16,6 +16,7 @@
 /* User */
 #include "sonette/device.h"
 
+/************************************functions***********************************/
 namespace sonette::internal
 {
     /***********************************************************

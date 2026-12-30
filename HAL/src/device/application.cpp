@@ -2,7 +2,7 @@
  * File     : application.cpp
  * Brief    : 查询前台与运行状态、启动应用
  * Language : CPP
- * Model    : Sonette
+ * Model    : Sonette-HAL
  * Version  : Ver0.00
  * Author   : Orchideous
  * Date     : 26/12/29

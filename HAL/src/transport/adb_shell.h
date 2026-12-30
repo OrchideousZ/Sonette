@@ -1,9 +1,9 @@
 /*********************************************************************************
- * File:    adb_shell.h
- * Brief:   常驻 ADB 会话及其独占所有权
- * Language:CPP
- * Model:   Sonette
- * Version: Ver0.00
+ * File     : adb_shell.h
+ * Brief    : 常驻 ADB 会话及其独占所有权
+ * Language : CPP
+ * Model    : Sonette-HAL
+ * Version  : Ver0.00
 *********************************************************************************/
 #ifndef SONETTE_SRC_TRANSPORT_ADB_SHELL_H
 #define SONETTE_SRC_TRANSPORT_ADB_SHELL_H

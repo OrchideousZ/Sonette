@@ -1,9 +1,11 @@
 /*********************************************************************************
- * File:    swipe.cpp
- * Brief:   滑动距离过滤与时长换算
- * Language:CPP
- * Model:   Sonette
- * Version: Ver0.00
+ * File     : swipe.cpp
+ * Brief    : 滑动距离过滤与时长换算
+ * Language : CPP
+ * Model    : Sonette-HAL
+ * Version  : Ver0.00
+ * Author   : Orchideous(feat.DeepSeek V4.1-Flash-1017)
+ * Date     : 26/12/30
 *********************************************************************************/
 /*************************************include************************************/
 /* Standard */
@@ -17,14 +19,18 @@
 #include "device/controller.h"
 #include "device/coordinate.h"
 
+/********************************static functions********************************/
+/* null */
+
+
 /********************************global interface********************************/
 namespace sonette::internal
 {
     /***********************************************************
-    * Function:    s32sHAL_Swipe_Swipe(SonetteInput* input, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t duration_ms)
-    * comment:     滑动
-    * input:       input-已加锁的控制器，x1-第一点横坐标，y1-第一点纵坐标，x2-第二点横坐标，y2-第二点纵坐标，duration_ms-时长毫秒数
-    * output:      SONETTE_OK、SONETTE_ERR_IO 或 SONETTE_ERR_TIMEOUT
+    * Function  : s32sHAL_Swipe_Swipe(SonetteInput* input, int32_t x1, int32_t y1, int32_t x2, int32_t y2, int32_t duration_ms)
+    * comment   : 滑动
+    * input     : input-已加锁的控制器，x1-第一点横坐标，y1-第一点纵坐标，x2-第二点横坐标，y2-第二点纵坐标，duration_ms-时长毫秒数
+    * output    : SONETTE_OK、SONETTE_ERR_IO 或 SONETTE_ERR_TIMEOUT
     ***********************************************************/
     int32_t s32sHAL_Swipe_Swipe(
         SonetteInput* input,
@@ -53,3 +59,4 @@ namespace sonette::internal
             );
     }   /* end of function "s32sHAL_Swipe_Swipe" */
 }   /* namespace sonette::internal */
+/* end of file "swipe.cpp" */
